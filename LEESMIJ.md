@@ -74,6 +74,13 @@ Daarna: open een recept in Chrome → **⋮ → Delen → Kcal**. Of plak de lin
 - Veeg links of rechts om naar een andere dag te gaan. Tik op de titel om terug te gaan naar vandaag.
 - **Recepten**: vul de ingrediënten met hun gewicht in, daarna het gewicht ná het koken en het aantal porties.
 
+## Drinken
+- Op **Vandaag** staat het blok **Drinken**. Tik op **+ Glas water** (250 ml) of **+ Fles water** (500 ml).
+- **+ Ander drankje**: zoek of scan bijvoorbeeld koffie met melk, cola, sap of bier. Kies het aantal ml. De calorieën tellen mee in je dagtotaal, de ml tellen mee voor je vochtdoel. Dit drankje komt daarna als snelknop in het blok te staan.
+- **Eigen fles**: tik op *+ Eigen fles instellen* (of ga naar Profiel → Mijn flessen). Vul een naam en de inhoud in en kies wat erin zit. Daarna staat de fles als knop in het blok Drinken. Tik erop als hij leeg is, of kies ¾, ½ of ¼.
+- Je vochtdoel stel je in bij **Profiel**. Daar kies je ook of vloeibaar eten in ml (soep, yoghurt) meetelt.
+- **Trend** toont je vocht van de laatste 14 dagen.
+
 ## Een nieuwe versie zetten
 1. Upload de gewijzigde bestanden opnieuw: open de repository, kies **Add file**, dan **Upload files** en daarna **Commit changes**.
 2. Verhoog in `sw.js` het nummer van `VERSION`, bijvoorbeeld van `kcal-v1` naar `kcal-v2`. Zonder deze stap blijft je telefoon de oude versie tonen.

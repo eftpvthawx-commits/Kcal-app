@@ -87,6 +87,15 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:640px;
     </div>
     <div id="macros"></div>
   </div>
+  <style>
+  #drink{margin-top:12px}
+  #drink .hd2{display:flex;justify-content:space-between;align-items:baseline}
+  #drink .wbar{height:14px;border-radius:14px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+  #drink .wbar i{display:block;height:100%;background:#2b8fd6;border-radius:14px}
+  #drink .chips button{border-color:#2b8fd6;color:#2b8fd6}
+  #drink .chips button.alt{border-color:var(--line);color:var(--ink)}
+  </style>
+  <div class="card" id="drink"></div>
   <div id="meals"></div>
 </section>
 
@@ -111,6 +120,8 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
   <h2 class="sec">Calorieën, laatste 14 dagen</h2>
   <div class="card"><svg class="chart" id="kChart" aria-label="Calorieën per dag"></svg>
     <p class="small mute" id="kNote" style="margin:6px 0 0"></p></div>
+  <h2 class="sec">Drinken, laatste 14 dagen</h2>
+  <div class="card"><svg class="chart" id="fChart" aria-label="Vocht per dag"></svg><p class="small mute" id="fNote" style="margin:6px 0 0"></p></div>
   <h2 class="sec">Metingen</h2>
   <div class="list" id="wList"></div>
 </section>
@@ -146,6 +157,12 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
       <div><label class="f" for="pProt">Eiwit (g per kg)</label><input id="pProt" type="text" inputmode="decimal" step="0.1" min="0.8" max="3"></div>
       <div><label class="f" for="pFat">Vet (% van kcal)</label><input id="pFat" type="number" inputmode="numeric" min="15" max="50"></div>
     </div>
+    <div class="grid2">
+      <div><label class="f" for="pWater">Vochtdoel (ml per dag)</label><input id="pWater" type="number" inputmode="numeric" min="500" max="6000" step="50"></div>
+      <div><label class="f" for="pMl">Vloeibaar eten (ml) meetellen</label><select id="pMl"><option value="ja">Ja, bijv. soep en yoghurt</option><option value="nee">Nee, alleen drankjes</option></select></div>
+    </div>
+    <button class="btn ghost" id="pBot" style="margin-top:10px">Mijn flessen beheren</button>
+    <p class="small mute" style="margin:6px 0 0">Algemeen advies is 1,5 à 2 liter per dag, meer bij warm weer of sport. Heb je van je arts een vochtbeperking gekregen, vul dan dat getal in.</p>
     <label class="f" for="pOver">Eigen kcal-doel (leeg = berekend)</label>
     <input id="pOver" type="number" inputmode="numeric" placeholder="automatisch">
     <div id="calc" class="banner" style="margin:12px 0 0"></div>
@@ -177,7 +194,7 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
       <label class="btn line" style="text-align:center">Terugzetten<input type="file" id="bkIn" accept=".json,application/json" hidden></label>
     </div>
   </div>
-  <p class="small mute" style="text-align:center;margin:22px 0 6px">Kcal · versie 2 · Engineered by Axel</p>
+  <p class="small mute" style="text-align:center;margin:22px 0 6px">Kcal · versie 4 · Engineered by Axel</p>
   <p class="small mute" style="text-align:center;margin:0">Productgegevens: Open Food Facts (ODbL). Voedingswaarden onverpakt: gebaseerd op gegevens van NEVO-online, RIVM, Bilthoven.</p>
 </section>
 </main>
@@ -272,8 +289,10 @@ const DB = {
 };
 
 /* ---------- state ---------- */
-const S = { date: today(), view: 'dag', foods: new Map(), entries: [], weights: [], profile: null, backupAt: null };
-const DEF_PROFILE = { sex: 'm', birthYear: '', height: '', weight: '', act: 1.375, goal: 'lose', rate: 0.5, protein: 1.6, fatPct: 30, kcalOverride: '' };
+const S = { date: today(), view: 'dag', foods: new Map(), entries: [], weights: [], profile: null, backupAt: null, bottles: [] };
+const DEF_PROFILE = { sex: 'm', birthYear: '', height: '', weight: '', act: 1.375, goal: 'lose', rate: 0.5, protein: 1.6, fatPct: 30, kcalOverride: '', waterGoal: 2000, countMl: 'ja' };
+const WATER = { id: 'w0', src: 'basis', name: 'Water', unit: 'ml', kcal: 0, p: 0, c: 0, f: 0, serving: 250, drink: true };
+const fluidOf = list => list.reduce((a, e) => a + (e.drink ? (e.ml || 0) : (S.profile.countMl !== 'nee' && e.unit === 'ml' ? (e.grams || 0) : 0)), 0);
 
 const macrosOf = (food, g) => { const k = g / 100; return { kcal: food.kcal * k, p: (food.p || 0) * k, c: (food.c || 0) * k, f: (food.f || 0) * k }; };
 const unitOf = f => f?.unit === 'ml' ? 'ml' : 'g';
@@ -308,9 +327,11 @@ function targets() {
 async function loadAll() {
   const foods = await DB.all('foods');
   S.foods = new Map(foods.map(f => [f.id, f]));
+  if (!S.foods.has('w0')) S.foods.set('w0', { ...WATER });
   S.weights = (await DB.all('weights')).sort((a, b) => a.date < b.date ? -1 : 1);
   S.profile = Object.assign({}, DEF_PROFILE, await DB.kv('profile') || {});
   S.backupAt = await DB.kv('backupAt') || null;
+  S.bottles = await DB.kv('bottles') || [];
 }
 async function loadDay() { S.entries = (await DB.byDate(S.date)).sort((a, b) => a.ts - b.ts); S.prevMeals = new Set((await DB.byDate(addDays(S.date, -1))).map(e => e.meal)); }
 
@@ -360,6 +381,7 @@ function renderDay() {
   if (daysSince > 14 && S.weights.length + S.entries.length > 0 && S.date === today()) b.push(`<div class="banner">${S.backupAt ? `Laatste back-up is ${r0(daysSince)} dagen oud.` : 'Je hebt nog geen back-up.'}<button data-go="inst">Back-up maken</button></div>`);
   $('#banners').innerHTML = b.join('');
 
+  renderDrinks();
   $('#meals').innerHTML = MEALS.map(([key, label]) => {
     const items = S.entries.filter(e => e.meal === key);
     const s = sumOf(items);
@@ -369,6 +391,72 @@ function renderDay() {
       (items.length || !S.prevMeals?.has(key) ? '' : `<button class="add-meal" data-copy="${key}">Kopieer van gisteren</button>`) +
       `</div></div>`;
   }).join('');
+}
+
+function renderDrinks() {
+  const ds = S.entries.filter(e => e.drink), ml = fluidOf(S.entries), goal = num(S.profile.waterGoal) || 2000;
+  const dk = ds.reduce((a, e) => a + e.kcal, 0);
+  const fav = [...S.foods.values()].filter(f => f.drink && f.id !== 'w0' && !f.hidden).sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 4);
+  $('#drink').innerHTML = `<div class="hd2"><h2 style="font-size:17px">Drinken</h2><span class="small mute">${dk ? r0(dk) + ' kcal' : ''}</span></div>
+    <div class="wbar"><i style="width:${Math.min(100, ml / goal * 100)}%"></i></div>
+    <div class="small"><b>${r0(ml).toLocaleString('nl-NL')}</b> van ${goal.toLocaleString('nl-NL')} ml${ml >= goal ? ' · doel gehaald' : ''}</div>
+    <div class="chips"><button data-w="250">+ Glas water</button>
+      ${S.bottles.length ? S.bottles.map(b => `<button data-bottle="${esc(b.id)}">${esc(b.name)} (${r0(b.ml)} ml)</button>`).join('') : '<button data-w="500">+ Fles water</button><button class="alt" id="bSet">+ Eigen fles instellen</button>'}
+      ${fav.map(f => `<button class="alt" data-dfood="${esc(f.id)}">+ ${esc(f.name.length > 18 ? f.name.slice(0, 17) + '…' : f.name)} (${r0(f.lastGrams || f.serving || 250)} ml)</button>`).join('')}
+      <button class="alt" id="dOther">+ Ander drankje</button></div>
+    ${ds.length ? `<div class="list">${ds.map(e => `<button class="item" data-entry="${esc(e.id)}"><span class="t"><b>${esc(e.name)}</b><span class="small mute">${r0(e.ml)} ml${e.kcal ? ' · E ' + r0(e.p) + ' · K ' + r0(e.c) + ' · V ' + r0(e.f) : ''}</span></span><span class="k">${r0(e.kcal)}</span></button>`).join('')}</div>` : ''}`;
+}
+async function addDrink(food, ml) {
+  const m = macrosOf(food, ml);
+  await saveFood(Object.assign(food, { drink: true, uses: (food.uses || 0) + 1, last: Date.now(), lastGrams: ml }), true);
+  await addEntry({ name: food.name + (food.brand ? ' (' + food.brand + ')' : ''), foodId: food.id, grams: ml, ml, unit: 'ml', meal: 'drank', drink: true, ...m });
+}
+$('#drink').onclick = e => {
+  const w = e.target.closest('[data-w]'), d = e.target.closest('[data-dfood]'), en = e.target.closest('[data-entry]');
+  if (w) addDrink(S.foods.get('w0'), +w.dataset.w);
+  if (d) { const f = S.foods.get(d.dataset.dfood); addDrink(f, f.lastGrams || f.serving || 250); }
+  if (e.target.closest('#dOther')) openAdd({ mode: 'drink' });
+  if (e.target.closest('#bSet')) openBottles();
+  const bt = e.target.closest('[data-bottle]'); if (bt) openBottle(S.bottles.find(b => b.id === bt.dataset.bottle));
+  if (en) editEntry(S.entries.find(x => x.id === en.dataset.entry));
+};
+
+/* ---------- eigen flessen ---------- */
+const saveBottles = async () => { await DB.kv('bottles', S.bottles); renderDay(); };
+function bottleFood(b) { return S.foods.get(b.foodId) || S.foods.get('w0'); }
+function openBottle(b) {
+  if (!b) return;
+  openSheet(b.name, body => {
+    const fd = bottleFood(b);
+    body.innerHTML = `<p class="mute" style="margin-top:0">${r0(b.ml)} ml ${esc(fd.name.toLowerCase())}. Hoeveel heb je gedronken?</p>
+      <div style="display:grid;gap:10px">${[[1, 'Helemaal leeg'], [0.75, 'Driekwart'], [0.5, 'Half'], [0.25, 'Een kwart']].map(([f, l]) =>
+        `<button class="btn ${f === 1 ? '' : 'ghost'}" data-fr="${f}">${l} · ${r0(b.ml * f)} ml${fd.kcal ? ' · ' + r0(macrosOf(fd, b.ml * f).kcal) + ' kcal' : ''}</button>`).join('')}</div>
+      <label class="f" for="bOwn">Of precies (ml)</label><form id="bF" class="row"><input id="bOwn" inputmode="decimal" placeholder="bijv. 400"><button class="btn line" style="flex:0 0 auto">Toevoegen</button></form>
+      <button class="btn line" id="bMan" style="width:100%;margin-top:16px">Flessen beheren</button>`;
+    const go = async ml => { if (!(ml > 0)) return toast('Vul een hoeveelheid in.'); await addDrink(fd, r1(ml)); closeAll(); };
+    body.querySelectorAll('[data-fr]').forEach(x => x.onclick = () => go(b.ml * +x.dataset.fr));
+    body.querySelector('#bF').onsubmit = e => { e.preventDefault(); go(num(body.querySelector('#bOwn').value)); };
+    body.querySelector('#bMan').onclick = openBottles;
+  });
+}
+function openBottles() {
+  openSheet('Mijn flessen', body => {
+    const drinks = [S.foods.get('w0'), ...[...S.foods.values()].filter(f => f.drink && f.id !== 'w0')];
+    body.innerHTML = (S.bottles.length ? `<div class="list">${S.bottles.map(b => `<div class="item"><span class="t"><b>${esc(b.name)}</b><span class="small mute">${r0(b.ml)} ml · ${esc(bottleFood(b).name)}</span></span><button data-del="${esc(b.id)}" aria-label="Verwijder" style="width:44px;height:44px;color:var(--warn);font-size:20px">×</button></div>`).join('')}</div>` : '<p class="mute" style="margin-top:0">Nog geen flessen. Voeg je eigen fles, beker of thermoskan toe.</p>') +
+      `<h3 style="font-size:16px;margin:18px 0 0">Nieuwe fles</h3>
+      <label class="f" for="nbN">Naam</label><input id="nbN" placeholder="Bijv. Sportfles werk">
+      <div class="grid2"><div><label class="f" for="nbM">Inhoud (ml)</label><input id="nbM" inputmode="decimal" placeholder="750"></div>
+      <div><label class="f" for="nbD">Zit er in</label><select id="nbD">${drinks.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}</select></div></div>
+      <p class="small mute">Weet je de inhoud niet? Vul hem met een maatbeker, of kijk op de bodem; daar staat het vaak.</p>
+      <button class="btn" id="nbS" style="width:100%">Fles opslaan</button>`;
+    body.querySelectorAll('[data-del]').forEach(x => x.onclick = async () => { S.bottles = S.bottles.filter(b => b.id !== x.dataset.del); await saveBottles(); drawSheet(); });
+    body.querySelector('#nbS').onclick = async () => {
+      const name = body.querySelector('#nbN').value.trim() || 'Mijn fles', ml = num(body.querySelector('#nbM').value);
+      if (!(ml >= 50 && ml <= 5000)) return toast('Vul een inhoud tussen 50 en 5000 ml in.');
+      S.bottles.push({ id: uid(), name, ml: r1(ml), foodId: body.querySelector('#nbD').value });
+      await saveBottles(); toast('Fles opgeslagen'); drawSheet();
+    };
+  });
 }
 
 /* ---------- views ---------- */
@@ -428,7 +516,7 @@ function searchLocal(q, limit = 60) {
   return out.sort((a, b) => b[0] - a[0]).slice(0, limit).map(x => x[1]);
 }
 const recentFoods = (n = 40) => [...S.foods.values()].filter(f => f.last && !f.hidden).sort((a, b) => b.last - a.last).slice(0, n);
-const srcTag = f => ({ nevo: 'NEVO', off: 'Product', eigen: 'Eigen', recept: 'Recept' }[f.src] || '');
+const srcTag = f => ({ nevo: 'NEVO', off: 'Product', eigen: 'Eigen', recept: 'Recept', basis: 'Basis' }[f.src] || '');
 const foodRow = f => `<button class="item" data-food="${esc(f.id)}"><span class="t"><b>${f.fav ? '★ ' : ''}${esc(f.name)}</b><span class="small mute">${f.brand ? esc(f.brand) + ' · ' : ''}${r0(f.kcal)} kcal per 100 ${unitOf(f)}<span class="tag">${srcTag(f)}</span></span></span></button>`;
 
 /* ---------- Open Food Facts ---------- */
@@ -473,7 +561,7 @@ async function offSearch(q) {
 // ctx = {mode:'entry', meal} | {mode:'ingredient', onPick(food, grams)}
 function openAdd(ctx) {
   let tab = 'zoek', q = ctx.q || '';
-  openSheet(ctx.mode === 'entry' ? 'Toevoegen aan ' + MEALS.find(m => m[0] === ctx.meal)[1].toLowerCase() : 'Ingrediënt kiezen', body => {
+  openSheet(ctx.mode === 'entry' ? 'Toevoegen aan ' + MEALS.find(m => m[0] === ctx.meal)[1].toLowerCase() : ctx.mode === 'drink' ? 'Drankje kiezen' : 'Ingrediënt kiezen', body => {
     const tabs = ctx.mode === 'entry' ? [['zoek', 'Zoeken'], ['scan', 'Scannen'], ['mijn', 'Mijn eten'], ['snel', 'Snel']] : [['zoek', 'Zoeken'], ['scan', 'Scannen'], ['mijn', 'Mijn eten']];
     body.innerHTML = `<div class="seg">${tabs.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div><div id="pane"></div>`;
     body.querySelectorAll('.seg button').forEach(b => b.onclick = () => { tab = b.dataset.t; stopScan(); drawSheet(); });
@@ -492,8 +580,9 @@ function openAdd(ctx) {
       const inp = pane.querySelector('#sq'), sr = pane.querySelector('#sr'); inp.value = q;
       const run = () => {
         q = inp.value.trim();
-        const res = q ? searchLocal(q) : recentFoods();
+        const res = q ? searchLocal(q) : (ctx.mode === 'drink' ? recentFoods().filter(f => f.drink || f.unit === 'ml') : recentFoods());
         sr.innerHTML = (q ? '' : `<p class="small mute" style="margin:4px">${res.length ? 'Recent gebruikt' : 'Nog niets gebruikt. Zoek, scan of maak een eigen product.'}</p>`) +
+          (!q && ctx.mode === 'drink' ? '<p class="small mute" style="margin:4px">Zoek bijv. koffie, thee, melk, cola of bier, of scan de fles. Calorieën tellen mee in je dagtotaal.</p>' : '') +
           (res.length ? `<div class="list">${res.map(foodRow).join('')}</div>` : (q ? '<p class="mute">Niets gevonden op je telefoon.</p>' : '')) +
           (q ? `<button class="btn ghost" id="online" style="width:100%;margin-top:12px">Zoek “${esc(q)}” online (Open Food Facts)</button><div id="or"></div>` : '') +
           (q ? `<button class="btn line" id="mk" style="width:100%;margin-top:10px">Zelf een product aanmaken</button>` : '');
@@ -558,11 +647,12 @@ const tmpFoods = new Map();
 /* ---------- portion ---------- */
 function openPortion(food, ctx, editEntry) {
   if (!food) return toast('Product niet gevonden.');
-  const u = unitOf(food);
-  let g = editEntry?.grams || ctx?.grams || food.lastGrams || food.serving || 100;
+  const isDrink = ctx?.mode === 'drink' || !!editEntry?.drink;
+  const u = isDrink ? 'ml' : unitOf(food);
+  let g = editEntry?.grams || ctx?.grams || food.lastGrams || food.serving || (isDrink ? 250 : 100);
   let meal = editEntry?.meal || ctx?.meal || defaultMeal();
   openSheet(editEntry ? 'Aanpassen' : food.name, body => {
-    const chips = [...new Set([food.serving, food.pack, 50, 100, 150, 200, 250].filter(x => x > 0))];
+    const chips = [...new Set((isDrink ? [food.serving, food.pack, 150, 200, 250, 330, 500] : [food.serving, food.pack, 50, 100, 150, 200, 250]).filter(x => x > 0))];
     body.innerHTML = `
       <div class="row" style="align-items:flex-start"><div><h3 style="font-size:18px">${esc(food.name)}</h3><p class="small mute" style="margin:2px 0 0">${food.brand ? esc(food.brand) + ' · ' : ''}per 100 ${u}: ${r0(food.kcal)} kcal · E ${fmt1(food.p)} · K ${fmt1(food.c)} · V ${fmt1(food.f)}</p></div>
       ${food.src === 'tmp' ? '' : `<button class="star" id="fav" style="flex:0 0 auto" aria-label="Favoriet">${food.fav ? '★' : '☆'}</button>`}</div>
@@ -571,7 +661,7 @@ function openPortion(food, ctx, editEntry) {
       <input id="gIn" type="text" inputmode="decimal" step="any" min="0" value="${r1(g)}">
       <div class="chips">${chips.map(c => `<button data-g="${c}">${c === food.serving ? '1 portie (' + fmt1(c) + ')' : c === food.pack ? 'hele verpakking (' + fmt1(c) + ')' : fmt1(c) + ' ' + u}</button>`).join('')}</div>
       <div class="tot" id="tot"></div>
-      ${ctx?.mode === 'ingredient' ? '' : `<label class="f" for="mSel">Maaltijd</label><select id="mSel">${MEALS.map(([k, l]) => `<option value="${k}" ${k === meal ? 'selected' : ''}>${l}</option>`).join('')}</select>`}
+      ${ctx?.mode === 'ingredient' || isDrink ? (isDrink && food.unit !== 'ml' ? '<p class="small mute">Waarden zijn per 100 g; voor dranken is dat vrijwel gelijk aan 100 ml.</p>' : '') : `<label class="f" for="mSel">Maaltijd</label><select id="mSel">${MEALS.map(([k, l]) => `<option value="${k}" ${k === meal ? 'selected' : ''}>${l}</option>`).join('')}</select>`}
       <button class="btn" id="ok" style="width:100%;margin-top:14px">${editEntry ? 'Opslaan' : ctx?.mode === 'ingredient' ? 'Toevoegen aan recept' : 'Toevoegen'}</button>
       ${editEntry ? '<button class="btn danger" id="del" style="width:100%;margin-top:10px">Verwijderen</button>' : ''}
       ${['eigen', 'off', 'recept'].includes(food.src) && S.foods.has(food.id) && ctx?.mode !== 'ingredient' ? `<button class="btn line" id="edF" style="width:100%;margin-top:10px">${food.src === 'recept' ? 'Recept' : 'Product'} bewerken</button>` : ''}`;
@@ -592,8 +682,9 @@ function openPortion(food, ctx, editEntry) {
       if (!(g > 0)) return toast('Vul een hoeveelheid in.');
       if (ctx?.mode === 'ingredient') { await saveFood(food, true); stack.splice(stack.length - 2, 2); ctx.onPick(food, g); return; }
       const m = macrosOf(food, g);
+      if (isDrink && !editEntry) { await addDrink(food, g); closeAll(); return; }
       if (editEntry) {
-        Object.assign(editEntry, m, { grams: g, meal }); await DB.put('entries', editEntry);
+        Object.assign(editEntry, m, { grams: g, meal }); if (editEntry.drink) editEntry.ml = g; await DB.put('entries', editEntry);
         food.lastGrams = g; if (S.foods.has(food.id)) await saveFood(food);
         await loadDay(); renderDay(); closeAll(); return;
       }
@@ -615,7 +706,7 @@ async function saveFood(f, persistTmp) {
 async function addEntry(e) {
   const entry = { id: uid(), date: S.date, ts: Date.now(), unit: 'g', ...e };
   await DB.put('entries', entry); await loadDay(); renderDay();
-  toast(`${r0(entry.kcal)} kcal toegevoegd`);
+  toast(entry.drink ? `${r0(entry.ml)} ml ${entry.name.toLowerCase()}${entry.kcal ? ' · ' + r0(entry.kcal) + ' kcal' : ''}` : `${r0(entry.kcal)} kcal toegevoegd`);
 }
 async function deleteEntry(e) {
   await DB.del('entries', e.id); await loadDay(); renderDay(); closeAll();
@@ -623,7 +714,7 @@ async function deleteEntry(e) {
 }
 function editEntry(e) {
   const food = e.foodId && S.foods.get(e.foodId);
-  if (food) return openPortion(food, null, e);
+  if (food) return openPortion(food, e.drink ? { mode: 'drink' } : null, e);
   // snel-invoer of verwijderd product: schaal de opgeslagen waarden
   openSheet('Aanpassen', body => {
     body.innerHTML = `<h3 style="font-size:18px">${esc(e.name)}</h3>
@@ -811,7 +902,14 @@ async function renderTrend() {
 
   // calorieën 14 dagen
   const days = [...Array(14)].map((_, i) => addDays(today(), i - 13));
-  const per = await Promise.all(days.map(d => DB.byDate(d).then(l => sumOf(l).kcal)));
+  const dayLists = await Promise.all(days.map(d => DB.byDate(d)));
+  const per = dayLists.map(l => sumOf(l).kcal);
+  { const fl = dayLists.map(fluidOf), fg = num(S.profile.waterGoal) || 2000, fs = $('#fChart'), [W3, H3] = svgEl(fs), mx = Math.max(fg * 1.2, ...fl), bw3 = (W3 - 16) / 14;
+    const Y3 = v => 8 + (1 - v / mx) * (H3 - 28);
+    fs.innerHTML = fl.map((v, i) => `<rect x="${8 + i * bw3 + bw3 * 0.15}" width="${bw3 * 0.7}" y="${Y3(v)}" height="${Math.max(0, H3 - 20 - Y3(v))}" rx="3" fill="${v ? '#2b8fd6' : 'var(--line)'}"/>` + (i % 2 === 1 || i === 13 ? `<text x="${8 + i * bw3 + bw3 / 2}" y="${H3 - 5}" text-anchor="middle" font-size="11" fill="var(--mute)">${parseYmd(days[i]).getDate()}</text>` : '')).join('') + `<line x1="8" x2="${W3 - 8}" y1="${Y3(fg)}" y2="${Y3(fg)}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+    const fd = fl.filter(v => v > 0);
+    $('#fNote').textContent = fd.length ? `Gemiddeld ${r0(fd.reduce((a, b) => a + b, 0) / fd.length).toLocaleString('nl-NL')} ml op ${fd.length} dagen met invoer (doel ${fg.toLocaleString('nl-NL')} ml, stippellijn).` : 'Nog geen drinken ingevoerd.';
+  }
   const T = targets(), goal = T?.kcal || 2000;
   const ks = $('#kChart'), [W2, H2] = svgEl(ks), max = Math.max(goal * 1.2, ...per), L2 = 8, B2 = 20, bw = (W2 - L2 * 2) / 14;
   const Y2 = v => 8 + (1 - v / max) * (H2 - 8 - B2);
@@ -859,7 +957,7 @@ $('#newRecipe').onclick = () => openSheet('Nieuw recept', body => {
 $('#newProduct').onclick = () => openProductEditor({});
 
 /* ---------- instellingen ---------- */
-const PF = { pSex: 'sex', pBy: 'birthYear', pH: 'height', pW: 'weight', pAct: 'act', pGoal: 'goal', pRate: 'rate', pProt: 'protein', pFat: 'fatPct', pOver: 'kcalOverride' };
+const PF = { pSex: 'sex', pBy: 'birthYear', pH: 'height', pW: 'weight', pAct: 'act', pGoal: 'goal', pRate: 'rate', pProt: 'protein', pFat: 'fatPct', pOver: 'kcalOverride', pWater: 'waterGoal', pMl: 'countMl' };
 function renderInst() {
   for (const [id, k] of Object.entries(PF)) { const el = $('#' + id); el.value = S.profile[k] ?? ''; if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0; }
   if (S.weights.length) $('#pW').value = latestWeight();
@@ -883,6 +981,8 @@ Object.keys(PF).forEach(id => $('#' + id).addEventListener('change', async () =>
   if (id === 'pW') { const kg = num($('#pW').value); if (kg >= 20 && kg <= 400) { await DB.put('weights', { date: today(), kg: r1(kg) }); S.weights = (await DB.all('weights')).sort((a, b) => a.date < b.date ? -1 : 1); } }
   renderCalc();
 }));
+
+$('#pBot').onclick = () => openBottles();
 
 /* ---------- NEVO import ---------- */
 function parseCSV(text) {
