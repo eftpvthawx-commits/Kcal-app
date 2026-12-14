@@ -1,0 +1,62 @@
+# Kcal: calorieteller voor Android
+Engineered by Axel Tinus
+
+De app is een web-app (PWA). Je zet hem één keer gratis online via GitHub Pages. Daarna installeer je hem vanuit Chrome op je telefoon. Hij krijgt dan een eigen icoon, opent zonder adresbalk en werkt ook offline.
+**Je gegevens staan alleen op je telefoon.** Alleen de app-bestanden staan online, je eten en gewicht niet.
+
+## Bestanden (alle 8 uploaden)
+index.html · manifest.webmanifest · sw.js · icon-192.png · icon-512.png · icon-192-maskable.png · icon-512-maskable.png · LEESMIJ.md
+
+## Stap 1: GitHub-account (eenmalig)
+1. Ga naar https://github.com en klik **Sign up**. Maak een gratis account aan.
+2. Onthoud je gebruikersnaam. In dit voorbeeld heet die `axeltinus`.
+
+## Stap 2: Bestanden online zetten
+1. Klik rechtsboven op **+** en dan op **New repository**.
+2. Typ bij *Repository name*: `kcal`
+3. Kies **Public**. Dat moet voor gratis GitHub Pages. Alleen de code is dan zichtbaar, niet je gegevens.
+4. Klik **Create repository**.
+5. Klik op de pagina die volgt op de link **uploading an existing file**.
+6. Pak de zip uit. Sleep de **8 losse bestanden** in het vak. Sleep niet de map zelf.
+7. Klik onderaan op **Commit changes**.
+
+## Stap 3: GitHub Pages aanzetten
+1. Klik in je repository bovenaan op **Settings**.
+2. Klik links op **Pages**.
+3. Kies bij *Source* **Deploy from a branch**. Kies bij *Branch* **main** en **/ (root)**. Klik **Save**.
+4. Wacht 1 à 2 minuten en ververs de pagina. Bovenaan staat dan je adres, bijvoorbeeld
+   `https://axeltinus.github.io/kcal/`
+
+## Stap 4: Installeren op je Android-telefoon
+1. Open dat adres in **Chrome** op je telefoon.
+2. Tik op het menu **⋮** rechtsboven en dan op **App installeren** (soms heet het **Toevoegen aan startscherm**). Kies **Installeren**.
+3. Open Kcal voortaan via het icoon op je startscherm.
+4. Bij het eerste keer scannen vraagt de app om cameratoegang. Kies **Toestaan**.
+
+## Stap 5: Eerste keer instellen
+1. **Profiel**: vul geslacht, geboortejaar, lengte, gewicht, activiteit en doel in. Je dagdoel en macro's worden dan berekend.
+2. **NEVO-tabel** (voor onverpakt eten zoals aardappels, kip of appel):
+   - Ga op je laptop naar https://www.rivm.nl/nederlands-voedingsstoffenbestand. Kies **Download dataset**, ga akkoord met de voorwaarden en download het bestand.
+   - Pak de zip uit en zoek het CSV-bestand (of het Excel-bestand) met de voedingswaarden.
+   - Zet dat bestand op je telefoon, bijvoorbeeld via Google Drive of door het naar jezelf te mailen.
+   - Kies in de app bij Profiel **Kies NEVO-bestand** en selecteer het bestand. Dit doe je maar één keer.
+3. **Back-up**: tik af en toe op **Back-up maken** en bewaar het bestand in Drive. Wis je Chrome-gegevens of krijg je een nieuwe telefoon? Met **Terugzetten** haal je alles terug.
+
+## Zo werkt invoeren
+- **+** (of *+ Toevoegen* bij een maaltijd) geeft vier tabbladen:
+  - **Zoeken**: zoekt eerst in je eigen lijst en de NEVO-tabel. Is er niets gevonden, dan kun je online zoeken in Open Food Facts.
+  - **Scannen**: barcode op de verpakking. Een gescand product wordt bewaard, zodat het de volgende keer ook offline werkt.
+  - **Mijn eten**: je favorieten (★), recepten en eigen producten.
+  - **Snel**: alleen kcal intypen, bijvoorbeeld in een restaurant.
+- Tik op een regel om de hoeveelheid te wijzigen of de regel te verwijderen. Na verwijderen kun je dat nog **ongedaan maken**.
+- Veeg links of rechts om naar een andere dag te gaan. Tik op de titel om terug te gaan naar vandaag.
+- **Recepten**: vul de ingrediënten met hun gewicht in, daarna het gewicht ná het koken en het aantal porties.
+
+## Een nieuwe versie zetten
+1. Upload de gewijzigde bestanden opnieuw: open de repository, kies **Add file**, dan **Upload files** en daarna **Commit changes**.
+2. Verhoog in `sw.js` het nummer van `VERSION`, bijvoorbeeld van `kcal-v1` naar `kcal-v2`. Zonder deze stap blijft je telefoon de oude versie tonen.
+3. De app meldt daarna **Nieuwe versie beschikbaar**. Tik op **Bijwerken**.
+
+## Bronnen
+- Productgegevens: Open Food Facts (openfoodfacts.org), ODbL-licentie.
+- Onverpakt eten: gebaseerd op gegevens van NEVO-online, RIVM, Bilthoven.
