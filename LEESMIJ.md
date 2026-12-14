@@ -4,8 +4,9 @@ Engineered by Axel Tinus
 De app is een web-app (PWA). Je zet hem één keer gratis online via GitHub Pages. Daarna installeer je hem vanuit Chrome op je telefoon. Hij krijgt dan een eigen icoon, opent zonder adresbalk en werkt ook offline.
 **Je gegevens staan alleen op je telefoon.** Alleen de app-bestanden staan online, je eten en gewicht niet.
 
-## Bestanden (alle 8 uploaden)
-index.html · manifest.webmanifest · sw.js · icon-192.png · icon-512.png · icon-192-maskable.png · icon-512-maskable.png · LEESMIJ.md
+## Bestanden
+Upload deze 8 naar GitHub: index.html · manifest.webmanifest · sw.js · icon-192.png · icon-512.png · icon-192-maskable.png · icon-512-maskable.png · LEESMIJ.md
+`kcal-doorgeefscript.js` hoeft niet naar GitHub. Die gebruik je in stap 6.
 
 ## Stap 1: GitHub-account (eenmalig)
 1. Ga naar https://github.com en klik **Sign up**. Maak een gratis account aan.
@@ -41,6 +42,27 @@ index.html · manifest.webmanifest · sw.js · icon-192.png · icon-512.png · i
    - Zet dat bestand op je telefoon, bijvoorbeeld via Google Drive of door het naar jezelf te mailen.
    - Kies in de app bij Profiel **Kies NEVO-bestand** en selecteer het bestand. Dit doe je maar één keer.
 3. **Back-up**: tik af en toe op **Back-up maken** en bewaar het bestand in Drive. Wis je Chrome-gegevens of krijg je een nieuwe telefoon? Met **Terugzetten** haal je alles terug.
+
+## Stap 6: Recepten van internet (optioneel, ±15 min)
+**Ingrediënten plakken werkt meteen.** Ga naar Mijn eten → + Recept → Van internet en plak de lijst in het tekstvak.
+Wil je een **link** plakken of een receptpagina vanuit Chrome **delen naar Kcal**? Dan heb je een eigen doorgeefscript nodig. Een web-app mag andere websites namelijk niet zelf uitlezen. Het script draait gratis bij Cloudflare. Doe dit op je laptop:
+
+1. Maak een gratis account aan op https://dash.cloudflare.com/sign-up.
+2. Klik links op **Compute (Workers)** → **Workers & Pages** → **Create** → **Start with Hello World!**. De namen kunnen iets anders zijn: zoek naar *Worker aanmaken*.
+3. Noem de worker `kcal-proxy` en klik **Deploy**.
+4. Klik op **Edit code**. Selecteer alle code (Ctrl+A), verwijder die en plak de inhoud van `kcal-doorgeefscript.js` (open het bestand in Kladblok).
+5. Ga op je telefoon in Kcal naar **Profiel → Recepten van internet**. Tik op **Kopieer** bij de sleutel en mail die naar jezelf.
+6. Vervang in de code op de laptop `PLAK-HIER-DE-SLEUTEL` door die sleutel. De aanhalingstekens laat je staan. Klik **Deploy**.
+7. Kopieer het adres van je worker, bijvoorbeeld `https://kcal-proxy.axeltinus.workers.dev`. Zet dat in Kcal bij **Adres doorgeefscript** en tik op **Test verbinding**. Je moet "Werkt!" zien.
+
+Daarna: open een recept in Chrome → **⋮ → Delen → Kcal**. Of plak de link in Kcal.
+- Bij sites met nette receptgegevens (zoals Damn Delicious) komen de ingrediënten en porties er vanzelf in. Staat er op de site een aantal kcal per portie, dan zie je dat ter controle naast de berekening van de app.
+- Picnic toont geen aantal porties. Vul dat zelf in. Kijk ook de gevonden tekst na, want daar kan wat rommel tussen zitten.
+
+**Controleren is nodig.** De app rekent cups, ounces, eetlepels en stuks om naar grammen. Die regels krijgen het label **Geschat**. Tik op een product om een ander te kiezen. Wat je kiest onthoudt de app voor de volgende keer.
+**Tip:** heb je de NEVO-tabel al geïmporteerd vóór deze versie? Importeer hem dan nog één keer. Dan komen de Engelse namen erbij, zodat Engelse recepten beter gekoppeld worden.
+
+**Knorr Wereldgerechten of een ander pakket:** kies Mijn eten → + Recept → Zelf samenstellen. Scan het pak als ingrediënt, tik op **hele verpakking** en voeg je vlees en groente toe.
 
 ## Zo werkt invoeren
 - **+** (of *+ Toevoegen* bij een maaltijd) geeft vier tabbladen:

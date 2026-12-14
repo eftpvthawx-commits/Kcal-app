@@ -1,6 +1,6 @@
 // Kcal service worker — engineered by Axel Tinus
 // Verhoog VERSION bij elke update, dan haalt de app de nieuwe bestanden op.
-const VERSION = 'kcal-v1';
+const VERSION = 'kcal-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-192-maskable.png', './icon-512-maskable.png'];
 
