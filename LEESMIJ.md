@@ -81,6 +81,14 @@ Daarna: open een recept in Chrome → **⋮ → Delen → Kcal**. Of plak de lin
 - Je vochtdoel stel je in bij **Profiel**. Daar kies je ook of vloeibaar eten in ml (soep, yoghurt) meetelt.
 - **Trend** toont je vocht van de laatste 14 dagen.
 
+## Sport
+- Op **Vandaag** staat het blok **Sport**. Tik op **+ Sport toevoegen**, kies een sport, de intensiteit (bijvoorbeeld *±10 km/u* bij hardlopen) en de duur.
+- De app rekent het verbruik uit met MET-waarden uit het *2024 Compendium of Physical Activities*: MET × je gewicht × tijd. Je rustverbruik wordt eraf gehaald, omdat dat al in je dagdoel zit.
+- Heeft je horloge een waarde gegeven? Vul die in bij **eigen waarde**. Dan gebruikt de app die.
+- Bij **Profiel** kies je of sportcalorieën bij je dagdoel worden opgeteld: niet, voor 50% (standaard) of voor 100%. **Log je je sport in de app, zet je activiteitsniveau dan op 'Zittend werk'.** Anders tel je je sport dubbel.
+- Sessies die je vaak doet, verschijnen als snelknop.
+- Staat je sport er niet bij (zoals padel)? Kies de sport die er het meest op lijkt, of vul de waarde van je horloge in.
+
 ## Een nieuwe versie zetten
 1. Upload de gewijzigde bestanden opnieuw: open de repository, kies **Add file**, dan **Upload files** en daarna **Commit changes**.
 2. Verhoog in `sw.js` het nummer van `VERSION`, bijvoorbeeld van `kcal-v1` naar `kcal-v2`. Zonder deze stap blijft je telefoon de oude versie tonen.

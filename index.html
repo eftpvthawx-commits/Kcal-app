@@ -96,6 +96,8 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:640px;
   #drink .chips button.alt{border-color:var(--line);color:var(--ink)}
   </style>
   <div class="card" id="drink"></div>
+  <style>#sport{margin-top:12px}#sport .chips button{border-color:var(--ok);color:var(--ok)}</style>
+  <div class="card" id="sport"></div>
   <div id="meals"></div>
 </section>
 
@@ -162,6 +164,9 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
       <div><label class="f" for="pMl">Vloeibaar eten (ml) meetellen</label><select id="pMl"><option value="ja">Ja, bijv. soep en yoghurt</option><option value="nee">Nee, alleen drankjes</option></select></div>
     </div>
     <button class="btn ghost" id="pBot" style="margin-top:10px">Mijn flessen beheren</button>
+    <label class="f" for="pSport">Sportcalorieën bij je dagdoel optellen</label>
+    <select id="pSport"><option value="0">Nee, alleen tonen</option><option value="50">50% (aanbevolen)</option><option value="100">100%</option></select>
+    <p class="small mute" id="sportWarn" style="margin:6px 0 0"></p>
     <p class="small mute" style="margin:6px 0 0">Algemeen advies is 1,5 à 2 liter per dag, meer bij warm weer of sport. Heb je van je arts een vochtbeperking gekregen, vul dan dat getal in.</p>
     <label class="f" for="pOver">Eigen kcal-doel (leeg = berekend)</label>
     <input id="pOver" type="number" inputmode="numeric" placeholder="automatisch">
@@ -194,8 +199,8 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
       <label class="btn line" style="text-align:center">Terugzetten<input type="file" id="bkIn" accept=".json,application/json" hidden></label>
     </div>
   </div>
-  <p class="small mute" style="text-align:center;margin:22px 0 6px">Kcal · versie 4 · Engineered by Axel</p>
-  <p class="small mute" style="text-align:center;margin:0">Productgegevens: Open Food Facts (ODbL). Voedingswaarden onverpakt: gebaseerd op gegevens van NEVO-online, RIVM, Bilthoven.</p>
+  <p class="small mute" style="text-align:center;margin:22px 0 6px">Kcal · versie 5 · Engineered by Axel</p>
+  <p class="small mute" style="text-align:center;margin:0">Productgegevens: Open Food Facts (ODbL). Sportverbruik: 2024 Adult Compendium of Physical Activities (pacompendium.com). Voedingswaarden onverpakt: gebaseerd op gegevens van NEVO-online, RIVM, Bilthoven.</p>
 </section>
 </main>
 
@@ -290,7 +295,7 @@ const DB = {
 
 /* ---------- state ---------- */
 const S = { date: today(), view: 'dag', foods: new Map(), entries: [], weights: [], profile: null, backupAt: null, bottles: [] };
-const DEF_PROFILE = { sex: 'm', birthYear: '', height: '', weight: '', act: 1.375, goal: 'lose', rate: 0.5, protein: 1.6, fatPct: 30, kcalOverride: '', waterGoal: 2000, countMl: 'ja' };
+const DEF_PROFILE = { sex: 'm', birthYear: '', height: '', weight: '', act: 1.375, goal: 'lose', rate: 0.5, protein: 1.6, fatPct: 30, kcalOverride: '', waterGoal: 2000, countMl: 'ja', sportAdd: 50 };
 const WATER = { id: 'w0', src: 'basis', name: 'Water', unit: 'ml', kcal: 0, p: 0, c: 0, f: 0, serving: 250, drink: true };
 const fluidOf = list => list.reduce((a, e) => a + (e.drink ? (e.ml || 0) : (S.profile.countMl !== 'nee' && e.unit === 'ml' ? (e.grams || 0) : 0)), 0);
 
@@ -333,7 +338,7 @@ async function loadAll() {
   S.backupAt = await DB.kv('backupAt') || null;
   S.bottles = await DB.kv('bottles') || [];
 }
-async function loadDay() { S.entries = (await DB.byDate(S.date)).sort((a, b) => a.ts - b.ts); S.prevMeals = new Set((await DB.byDate(addDays(S.date, -1))).map(e => e.meal)); }
+async function loadDay() { S.entries = (await DB.byDate(S.date)).sort((a, b) => a.ts - b.ts); if (!S.recentSport) S.recentSport = (await DB.all('entries')).filter(e => e.sport).sort((a, b) => b.ts - a.ts).slice(0, 30); else S.recentSport = [...S.entries.filter(e => e.sport), ...S.recentSport.filter(x => !S.entries.some(y => y.id === x.id))].sort((a, b) => b.ts - a.ts).slice(0, 30); S.prevMeals = new Set((await DB.byDate(addDays(S.date, -1))).map(e => e.meal)); }
 
 /* ---------- toast ---------- */
 let tTimer;
@@ -357,7 +362,8 @@ function sumOf(list) { return list.reduce((a, e) => ({ kcal: a.kcal + e.kcal, p:
 
 function renderDay() {
   const T = targets(), tot = sumOf(S.entries);
-  const goal = T?.kcal || 2000;
+  const sportBonus = Math.round(burnOf(S.entries) * sportFactor());
+  const goal = (T?.kcal || 2000) + sportBonus;
   const left = goal - tot.kcal;
   $('#left').textContent = r0(Math.abs(left)).toLocaleString('nl-NL');
   $('#leftlab').textContent = left >= 0 ? 'kcal over' : 'kcal te veel';
@@ -365,7 +371,7 @@ function renderDay() {
   const C = 2 * Math.PI * 43, frac = Math.min(1, tot.kcal / goal);
   const rv = $('#ringv'); rv.setAttribute('stroke-dasharray', `${frac * C} ${C}`); rv.setAttribute('stroke', left < 0 ? 'var(--warn)' : 'var(--acc)');
   const mac = [['Eiwit', 'p', 'var(--p)'], ['Koolhydraten', 'c', 'var(--c)'], ['Vet', 'f', 'var(--f)']];
-  $('#macros').innerHTML = `<div class="small mute" style="margin-bottom:4px">${r0(tot.kcal).toLocaleString('nl-NL')} van ${goal.toLocaleString('nl-NL')} kcal</div>` +
+  $('#macros').innerHTML = `<div class="small mute" style="margin-bottom:4px">${r0(tot.kcal).toLocaleString('nl-NL')} van ${goal.toLocaleString('nl-NL')} kcal${sportBonus ? ` <span style="color:var(--ok)">(incl. +${sportBonus} sport)</span>` : ''}</div>` +
     mac.map(([n, k, col]) => {
       const tg = T?.[k];
       const pct = tg ? Math.min(100, tot[k] / tg * 100) : 0;
@@ -381,7 +387,7 @@ function renderDay() {
   if (daysSince > 14 && S.weights.length + S.entries.length > 0 && S.date === today()) b.push(`<div class="banner">${S.backupAt ? `Laatste back-up is ${r0(daysSince)} dagen oud.` : 'Je hebt nog geen back-up.'}<button data-go="inst">Back-up maken</button></div>`);
   $('#banners').innerHTML = b.join('');
 
-  renderDrinks();
+  renderDrinks(); renderSport();
   $('#meals').innerHTML = MEALS.map(([key, label]) => {
     const items = S.entries.filter(e => e.meal === key);
     const s = sumOf(items);
@@ -420,6 +426,107 @@ $('#drink').onclick = e => {
   const bt = e.target.closest('[data-bottle]'); if (bt) openBottle(S.bottles.find(b => b.id === bt.dataset.bottle));
   if (en) editEntry(S.entries.find(x => x.id === en.dataset.entry));
 };
+
+/* ---------- sport ---------- */
+// MET-waarden: 2024 Adult Compendium of Physical Activities (pacompendium.com), code tussen haakjes
+const SPORTS = [
+  ['wandelen', 'Wandelen', [['Rustig, ±5 km/u', 3.8, '17190'], ['Stevig, ±6 km/u', 4.8, '17200'], ['Zeer stevig, ±7 km/u', 5.5, '17220']]],
+  ['nordic', 'Nordic walking', [['Rustig, 4–5,5 km/u', 4.3, '17302'], ['Stevig, 6–7 km/u', 5.3, '17304'], ['Snel, 7–8 km/u', 8.5, '17305']]],
+  ['hiken', 'Hiken / bergwandelen', [['Normaal', 6.0, '17080']]],
+  ['hardlopen', 'Hardlopen', [['±8 km/u', 8.5, '12030'], ['±10 km/u', 9.3, '12050'], ['±11 km/u', 11.0, '12070'], ['±13 km/u', 12.0, '12090']]],
+  ['fietsen', 'Fietsen', [['Rustig, < 16 km/u', 4.0, '01010'], ['16–19 km/u', 6.8, '01020'], ['19–22 km/u', 8.0, '01030'], ['22–25 km/u', 10.0, '01040']]],
+  ['mtb', 'Mountainbiken', [['Normaal', 8.5, '01009']]],
+  ['spinning', 'Spinning / hometrainer', [['Licht, ±50 watt', 4.0, '01214'], ['Gemiddeld, ±100 watt', 6.0, '01220'], ['Spinningles', 9.0, '01270'], ['Zwaar, ±200 watt', 10.8, '01236']]],
+  ['kracht', 'Krachttraining', [['Normaal, 8–15 herhalingen', 3.5, '02054'], ['Zwaar, powerlifting/bodybuilding', 6.0, '02050']]],
+  ['circuit', 'Circuittraining', [['Licht', 3.5, '02034'], ['Gemiddeld', 5.0, '02035'], ['Zwaar, met kettlebells', 7.5, '02040']]],
+  ['hiit', 'HIIT / bootcamp', [['Gemiddeld', 7.0, '02210'], ['Zwaar (burpees, Tabata)', 11.0, '02214']]],
+  ['roeien', 'Roeitrainer', [['Gemiddeld, < 100 watt', 5.0, '02071'], ['Zwaar', 7.3, '02070']]],
+  ['cross', 'Crosstrainer', [['Gemiddeld', 5.0, '02048'], ['Zwaar', 9.0, '02049']]],
+  ['crawl', 'Zwemmen, borstcrawl', [['Rustig', 5.8, '18240'], ['Snel', 9.8, '18230']]],
+  ['schoolslag', 'Zwemmen, schoolslag', [['Recreatief', 5.3, '18265'], ['Training', 10.3, '18260']]],
+  ['aquajog', 'Aquarobics', [['Weerstandsoefeningen', 3.8, '18356'], ['Normaal', 5.5, '18355'], ['Intensief', 7.5, '18358']]],
+  ['yoga', 'Yoga', [['Hatha', 2.3, '02150'], ['Power yoga', 4.0, '02160']]],
+  ['pilates', 'Pilates', [['Normaal', 2.8, '02105']]],
+  ['aerobics', 'Aerobics / dansles', [['Low impact', 4.8, '02005'], ['High impact', 8.0, '02006']]],
+  ['voetbal', 'Voetbal', [['Recreatief', 7.0, '15610'], ['Wedstrijd', 9.5, '15605']]],
+  ['tennis', 'Tennis', [['Dubbel', 4.5, '15685'], ['Normaal', 6.8, '15675'], ['Wedstrijd', 8.0, '15676']]],
+  ['squash', 'Squash', [['Normaal', 7.3, '15652']]],
+  ['badminton', 'Badminton', [['Recreatief', 5.5, '15030'], ['Competitie', 7.0, '15020'], ['Wedstrijd', 9.0, '15025']]],
+  ['basketbal', 'Basketbal', [['Normaal', 7.5, '15055'], ['Wedstrijd', 8.0, '15040']]],
+  ['volleybal', 'Volleybal', [['Recreatief', 3.0, '15720'], ['Competitie', 6.0, '15711']]],
+  ['hockey', 'Hockey', [['Veldhockey', 7.8, '15350']]],
+  ['tafeltennis', 'Tafeltennis', [['Normaal', 4.0, '15660']]],
+  ['boksen', 'Boksen', [['Bokszak', 5.8, '15110'], ['Sparren', 7.8, '15120']]],
+  ['vecht', 'Vechtsport (judo, kickboksen, karate)', [['Rustig, techniek', 5.3, '15425'], ['Normaal tempo', 10.3, '15430']]],
+  ['klimmen', 'Klimmen / boulderen', [['Klimmen', 8.0, '15533'], ['Boulderen', 8.8, '15534']]]
+];
+const sportById = id => SPORTS.find(s => s[0] === id);
+const sportFactor = () => (num(S.profile.sportAdd) || 0) / 100;
+function sportBurn(met, min, own) {
+  if (own > 0) return { gross: own, net: own, own: true };
+  const w = latestWeight(); if (!(w > 0)) return null;
+  return { gross: met * w * min / 60, net: Math.max(0, met - 1) * w * min / 60 };
+}
+const burnOf = list => list.reduce((a, e) => a + (e.sport ? e.burn || 0 : 0), 0);
+function renderSport() {
+  const ss = S.entries.filter(e => e.sport), net = burnOf(S.entries), f = sportFactor();
+  const seen = new Set(), recent = [];
+  for (const e of (S.recentSport || [])) { const k = e.act + '|' + e.lvl + '|' + e.min; if (!seen.has(k) && sportById(e.act)) { seen.add(k); recent.push(e); } if (recent.length >= 3) break; }
+  $('#sport').innerHTML = `<div class="hd2" style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:17px">Sport</h2><span class="small mute">${ss.length ? `±${r0(net)} kcal verbrand${f ? ' · +' + r0(net * f) + ' bij doel' : ''}` : ''}</span></div>
+    <div class="chips">${recent.map(e => `<button data-rs="${esc(e.id)}">${esc(sportById(e.act)[1])} ${e.min} min</button>`).join('')}<button class="alt" id="sAdd" style="border-color:var(--line);color:var(--ink)">+ Sport toevoegen</button></div>
+    ${ss.length ? `<div class="list">${ss.map(e => `<button class="item" data-entry="${esc(e.id)}"><span class="t"><b>${esc(e.name)}</b><span class="small mute">${e.min} min · ${esc(e.lvlName || '')}${e.own ? ' · eigen waarde' : ''}</span></span><span class="k" style="color:var(--ok)">−${r0(e.burn)}</span></button>`).join('')}</div>` : ''}`;
+}
+$('#sport').onclick = e => {
+  if (e.target.closest('#sAdd')) openSport();
+  const rs = e.target.closest('[data-rs]'); if (rs) { const src = S.recentSport.find(x => x.id === rs.dataset.rs); openSport(null, { act: src.act, lvl: src.lvl, min: src.min }); }
+  const en = e.target.closest('[data-entry]'); if (en) openSport(S.entries.find(x => x.id === en.dataset.entry));
+};
+function openSport(edit, preset) {
+  let act = edit?.act || preset?.act || null, lvl = edit?.lvl ?? preset?.lvl ?? 0, min = edit?.min || preset?.min || 30, own = edit?.own ? edit.burn : '', q = '';
+  const pickAct = () => openSheet('Kies sport', body => {
+    body.innerHTML = `<input id="sq2" type="search" placeholder="Zoek sport" autocomplete="off"><div class="list" id="sl" style="margin-top:10px"></div>
+      <p class="small mute">Staat je sport er niet bij (bijv. padel)? Kies de sport die er het meest op lijkt, of vul bij de sessie de kcal van je horloge in.</p>`;
+    const draw = () => { const t = norm(body.querySelector('#sq2').value); body.querySelector('#sl').innerHTML = SPORTS.filter(s => norm(s[1]).includes(t)).map(s => `<button class="item" data-a="${s[0]}"><span class="t"><b>${esc(s[1])}</b></span></button>`).join(''); };
+    body.querySelector('#sq2').oninput = draw; draw();
+    body.querySelector('#sl').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; act = b.dataset.a; lvl = Math.floor((sportById(act)[2].length - 1) / 2); popSheet(); };
+  });
+  openSheet(edit ? 'Sport aanpassen' : 'Sport toevoegen', body => {
+    if (!act) { body.innerHTML = '<p class="mute">Kies eerst een sport.</p><button class="btn" id="pa" style="width:100%">Kies sport</button>'; body.querySelector('#pa').onclick = pickAct; return; }
+    const sp = sportById(act), L = sp[2];
+    const draw = () => {
+      const [ln, met, code] = L[lvl];
+      const b = sportBurn(met, min, num(own));
+      body.innerHTML = `<button class="item" id="pa" style="border:1px solid var(--line);border-radius:14px;background:var(--card)"><span class="t"><span class="small mute">Sport</span><b>${esc(sp[1])}</b></span><span class="mute">wijzig ›</span></button>
+        <label class="f">Intensiteit</label>
+        <div class="seg" style="grid-auto-flow:row;grid-template-columns:repeat(${Math.min(L.length, 2)},1fr)">${L.map((l, i) => `<button data-l="${i}" class="${i === lvl ? 'on' : ''}">${esc(l[0])}</button>`).join('')}</div>
+        <label class="f" for="sMin">Duur (minuten)</label><input id="sMin" inputmode="numeric" value="${esc(min)}">
+        <div class="chips">${[15, 30, 45, 60, 90].map(m => `<button data-m="${m}" class="${m === min ? 'on' : ''}">${m} min</button>`).join('')}</div>
+        <div class="tot" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>${b ? r0(b.net) : '–'}</b><span class="small mute">kcal extra verbrand</span></div><div><b>${b ? '+' + r0(b.net * sportFactor()) : '–'}</b><span class="small mute">bij je dagdoel (${r0(sportFactor() * 100)}%)</span></div></div>
+        ${b ? '' : '<p style="color:var(--warn)">Vul eerst je gewicht in (Trend of Profiel) om het verbruik te berekenen.</p>'}
+        <p class="small mute">Schatting: ${met} MET (Compendium ${code}) × ${b && !b.own ? fmt1(latestWeight()) + ' kg' : 'je gewicht'} × tijd, min je rustverbruik. Je werkelijke verbruik kan per persoon flink afwijken.</p>
+        <label class="f" for="sOwn">Of eigen waarde van je horloge (kcal, optioneel)</label><input id="sOwn" inputmode="decimal" value="${esc(own)}" placeholder="leeg = berekenen">
+        <p class="small mute" style="margin-top:4px">Horloges tonen vaak ‘actieve’ kcal; die kun je direct invullen.</p>
+        <button class="btn" id="sOk" style="width:100%;margin-top:10px">${edit ? 'Opslaan' : 'Toevoegen'}</button>
+        ${edit ? '<button class="btn danger" id="sDel" style="width:100%;margin-top:10px">Verwijderen</button>' : ''}`;
+      body.querySelector('#pa').onclick = pickAct;
+      body.querySelectorAll('[data-l]').forEach(x => x.onclick = () => { lvl = +x.dataset.l; draw(); });
+      body.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { min = +x.dataset.m; draw(); });
+      body.querySelector('#sMin').onchange = e => { min = Math.max(1, Math.round(num(e.target.value) || 0)); draw(); };
+      body.querySelector('#sOwn').onchange = e => { own = e.target.value.trim(); draw(); };
+      body.querySelector('#sOk').onclick = async () => {
+        const bb = sportBurn(met, min, num(own));
+        if (!bb) return toast('Vul eerst je gewicht in.');
+        if (!(min > 0 && min <= 1440)) return toast('Vul een duur in minuten in.');
+        const rec = Object.assign(edit || { id: uid(), date: S.date, ts: Date.now() }, { name: sp[1], meal: 'sport', sport: true, act, lvl, lvlName: ln, min, met, code, burn: r1(bb.net), gross: r1(bb.gross), own: !!bb.own, kcal: 0, p: 0, c: 0, f: 0, unit: '' });
+        await DB.put('entries', rec); await loadDay(); renderDay(); closeAll();
+        toast(`${sp[1]} ${min} min · ±${r0(bb.net)} kcal`);
+      };
+      const del = body.querySelector('#sDel'); if (del) del.onclick = () => deleteEntry(edit);
+    };
+    draw();
+  });
+  if (!act) pickAct();
+}
 
 /* ---------- eigen flessen ---------- */
 const saveBottles = async () => { await DB.kv('bottles', S.bottles); renderDay(); };
@@ -916,8 +1023,10 @@ async function renderTrend() {
   ks.innerHTML = per.map((v, i) => `<rect x="${L2 + i * bw + bw * 0.15}" width="${bw * 0.7}" y="${Y2(v)}" height="${Math.max(0, H2 - B2 - Y2(v))}" rx="3" fill="${v > goal * 1.05 ? 'var(--warn)' : v ? 'var(--acc)' : 'var(--line)'}"/>` +
     (i % 2 === 1 || i === 13 ? `<text x="${L2 + i * bw + bw / 2}" y="${H2 - 5}" text-anchor="middle" font-size="11" fill="var(--mute)">${parseYmd(days[i]).getDate()}</text>` : '')).join('') +
     `<line x1="${L2}" x2="${W2 - L2}" y1="${Y2(goal)}" y2="${Y2(goal)}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  const sp14 = dayLists.flat().filter(e => e.sport), spMin = sp14.reduce((a, e) => a + (e.min || 0), 0);
   const logged = per.filter(v => v > 0);
   $('#kNote').textContent = logged.length ? `Gemiddeld ${r0(logged.reduce((a, b) => a + b, 0) / logged.length).toLocaleString('nl-NL')} kcal op ${logged.length} gelogde dagen (doel ${goal.toLocaleString('nl-NL')}, stippellijn). Dagen zonder invoer tellen niet mee.` : 'Nog geen invoer in de laatste 14 dagen.';
+  if (sp14.length) $('#kNote').textContent += ` Sport: ${sp14.length}× in 14 dagen, ${spMin} min, ±${r0(burnOf(sp14)).toLocaleString('nl-NL')} kcal.`;
 
   $('#wList').innerHTML = ws.length ? ws.slice().reverse().slice(0, 60).map(x => `<div class="item"><span class="t">${parseYmd(x.date).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</span><b>${fmt1(x.kg)} kg</b><button data-wdel="${esc(x.date)}" aria-label="Verwijder" style="width:40px;height:40px;color:var(--warn);font-size:20px">×</button></div>`).join('') : '<p class="mute" style="padding:12px">Nog geen metingen.</p>';
 }
@@ -957,7 +1066,7 @@ $('#newRecipe').onclick = () => openSheet('Nieuw recept', body => {
 $('#newProduct').onclick = () => openProductEditor({});
 
 /* ---------- instellingen ---------- */
-const PF = { pSex: 'sex', pBy: 'birthYear', pH: 'height', pW: 'weight', pAct: 'act', pGoal: 'goal', pRate: 'rate', pProt: 'protein', pFat: 'fatPct', pOver: 'kcalOverride', pWater: 'waterGoal', pMl: 'countMl' };
+const PF = { pSex: 'sex', pBy: 'birthYear', pH: 'height', pW: 'weight', pAct: 'act', pGoal: 'goal', pRate: 'rate', pProt: 'protein', pFat: 'fatPct', pOver: 'kcalOverride', pWater: 'waterGoal', pMl: 'countMl', pSport: 'sportAdd' };
 function renderInst() {
   for (const [id, k] of Object.entries(PF)) { const el = $('#' + id); el.value = S.profile[k] ?? ''; if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0; }
   if (S.weights.length) $('#pW').value = latestWeight();
@@ -969,6 +1078,7 @@ function renderInst() {
 }
 function renderCalc() {
   const T = targets(), el = $('#calc');
+  $('#sportWarn').textContent = num(S.profile.sportAdd) > 0 && num(S.profile.act) > 1.2 ? 'Let op: je activiteitsniveau hierboven telt je sport al mee. Log je je trainingen hier, zet activiteit dan op ‘Zittend werk’, anders tel je ze dubbel.' : 'Verbruik is een schatting; daarom telt standaard de helft mee. Kijk na een paar weken naar je gewichtstrend en stel bij.';
   $('#pRate').disabled = S.profile.goal === 'keep';
   if (!T || T.incomplete) { el.innerHTML = 'Vul geslacht, geboortejaar, lengte en gewicht in om je dagdoel te berekenen.'; return; }
   el.innerHTML = `Ruststofwisseling ${r0(T.bmr).toLocaleString('nl-NL')} kcal · verbruik ${r0(T.tdee).toLocaleString('nl-NL')} kcal<br><b style="font-size:20px">Dagdoel ${T.kcal.toLocaleString('nl-NL')} kcal</b>${num(S.profile.kcalOverride) > 0 ? ` <span class="small">(eigen, berekend ${T.calc})</span>` : ''}<br>Eiwit ${T.p} g · Koolhydraten ${T.c} g · Vet ${T.f} g` +
