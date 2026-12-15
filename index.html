@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fffaf3,#15110f);--card:light-dark(#ffffff,#211b18);--ink:light-dark(#1f1a17,#f5ece4);--mute:light-dark(#7a6e66,#a8998e);
 --line:light-dark(#eadfd4,#3a302a);--acc:#e8572a;--acc2:light-dark(#fde3d6,#4a2416);
---p:#3b6fd8;--c:#d99a12;--f:#c0398b;--ok:#2f9e5b;--warn:#d23b2a}
+--p:#3b6fd8;--c:#d99a12;--f:#c0398b;--fib:#5b8c2a;--ok:#2f9e5b;--warn:#d23b2a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -55,13 +55,13 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:640px;
 
 <main>
 <style>
-#sum{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
-#ring{width:150px;height:150px;position:relative}
+#sum{display:grid;grid-template-columns:clamp(108px,34vw,150px) minmax(0,1fr);gap:clamp(10px,3vw,16px);align-items:center}
+#ring{width:100%;aspect-ratio:1;position:relative}
 #ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 #ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-#ring .big{font-size:34px;font-weight:800;line-height:1}
+#ring .big{font-size:clamp(22px,7.5vw,34px);font-weight:800;line-height:1}
 .mac{margin:6px 0}
-.mac .lab{display:flex;justify-content:space-between;font-size:14px}
+.mac .lab{display:flex;gap:6px;justify-content:space-between;font-size:14px}.mac .lab>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mac .lab>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}.mac .ls{display:none}@media(max-width:420px){.mac .lf{display:none}.mac .ls{display:inline}.mac .lab{font-size:13px}}
 .bar{height:9px;border-radius:9px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9px}
 .meal{margin-top:14px}
@@ -99,6 +99,7 @@ main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:640px;
   <style>#sport{margin-top:12px}#sport .chips button{border-color:var(--ok);color:var(--ok)}</style>
   <div class="card" id="sport"></div>
   <div id="meals"></div>
+  <button class="btn line" id="dayTools" style="width:100%;margin-top:18px">Dag beheren: verplaatsen of leegmaken</button>
 </section>
 
 <style>
@@ -133,6 +134,7 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
     <button class="btn" id="newRecipe">+ Recept</button>
     <button class="btn ghost" id="newProduct">+ Product</button>
   </div>
+  <button class="btn line" id="shareAll" style="width:100%;margin-bottom:4px">Al mijn recepten delen</button>
   <div id="etenList"></div>
 </section>
 
@@ -168,6 +170,10 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
     <select id="pSport"><option value="0">Nee, alleen tonen</option><option value="50">50% (aanbevolen)</option><option value="100">100%</option></select>
     <p class="small mute" id="sportWarn" style="margin:6px 0 0"></p>
     <p class="small mute" style="margin:6px 0 0">Algemeen advies is 1,5 à 2 liter per dag, meer bij warm weer of sport. Heb je van je arts een vochtbeperking gekregen, vul dan dat getal in.</p>
+    <label class="f" for="pName">Je naam (te zien als je recepten deelt)</label>
+    <input id="pName" autocomplete="given-name" placeholder="Bijv. Axel">
+    <label class="f" for="pFib">Vezeldoel (g per dag, leeg = 30 voor mannen, 25 voor vrouwen)</label>
+    <input id="pFib" type="number" inputmode="numeric" min="10" max="80" placeholder="automatisch">
     <label class="f" for="pOver">Eigen kcal-doel (leeg = berekend)</label>
     <input id="pOver" type="number" inputmode="numeric" placeholder="automatisch">
     <div id="calc" class="banner" style="margin:12px 0 0"></div>
@@ -199,7 +205,7 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
       <label class="btn line" style="text-align:center">Terugzetten<input type="file" id="bkIn" accept=".json,application/json" hidden></label>
     </div>
   </div>
-  <p class="small mute" style="text-align:center;margin:22px 0 6px">Kcal · versie 5 · Engineered by Axel</p>
+  <p class="small mute" style="text-align:center;margin:22px 0 6px">Kcal · versie 6 · Engineered by Axel</p>
   <p class="small mute" style="text-align:center;margin:0">Productgegevens: Open Food Facts (ODbL). Sportverbruik: 2024 Adult Compendium of Physical Activities (pacompendium.com). Voedingswaarden onverpakt: gebaseerd op gegevens van NEVO-online, RIVM, Bilthoven.</p>
 </section>
 </main>
@@ -222,7 +228,7 @@ section h2.sec{font-size:18px;margin:20px 4px 8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px}
 .chips button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
-.tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;margin:12px 0}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px;text-align:center;margin:12px 0}
 .tot div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 2px}
 .tot b{display:block;font-size:18px}
 video{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover}
@@ -295,13 +301,14 @@ const DB = {
 
 /* ---------- state ---------- */
 const S = { date: today(), view: 'dag', foods: new Map(), entries: [], weights: [], profile: null, backupAt: null, bottles: [] };
-const DEF_PROFILE = { sex: 'm', birthYear: '', height: '', weight: '', act: 1.375, goal: 'lose', rate: 0.5, protein: 1.6, fatPct: 30, kcalOverride: '', waterGoal: 2000, countMl: 'ja', sportAdd: 50 };
+const DEF_PROFILE = { sex: 'm', birthYear: '', height: '', weight: '', act: 1.375, goal: 'lose', rate: 0.5, protein: 1.6, fatPct: 30, kcalOverride: '', waterGoal: 2000, countMl: 'ja', sportAdd: 50, fiber: '', name: '' };
 const WATER = { id: 'w0', src: 'basis', name: 'Water', unit: 'ml', kcal: 0, p: 0, c: 0, f: 0, serving: 250, drink: true };
 const fluidOf = list => list.reduce((a, e) => a + (e.drink ? (e.ml || 0) : (S.profile.countMl !== 'nee' && e.unit === 'ml' ? (e.grams || 0) : 0)), 0);
 
-const macrosOf = (food, g) => { const k = g / 100; return { kcal: food.kcal * k, p: (food.p || 0) * k, c: (food.c || 0) * k, f: (food.f || 0) * k }; };
+const macrosOf = (food, g) => { const k = g / 100; return { kcal: food.kcal * k, p: (food.p || 0) * k, c: (food.c || 0) * k, f: (food.f || 0) * k, fib: (food.fib || 0) * k }; };
 const unitOf = f => f?.unit === 'ml' ? 'ml' : 'g';
 const defaultMeal = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 10.5 ? 'ontbijt' : h < 14.5 ? 'lunch' : (h >= 17 && h < 21) ? 'diner' : 'snack'; };
+const fibTarget = () => num(S.profile.fiber) > 0 ? num(S.profile.fiber) : (S.profile.sex === 'v' ? 25 : 30);
 const latestWeight = () => S.weights.length ? S.weights[S.weights.length - 1].kg : num(S.profile.weight);
 
 function targets() {
@@ -358,7 +365,7 @@ function dayTitle() {
   if (S.date === addDays(t, 1)) return 'Morgen';
   return parseYmd(S.date).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
 }
-function sumOf(list) { return list.reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { kcal: 0, p: 0, c: 0, f: 0 }); }
+function sumOf(list) { return list.reduce((a, e) => ({ kcal: a.kcal + (e.kcal || 0), p: a.p + (e.p || 0), c: a.c + (e.c || 0), f: a.f + (e.f || 0), fib: a.fib + (e.fib || 0) }), { kcal: 0, p: 0, c: 0, f: 0, fib: 0 }); }
 
 function renderDay() {
   const T = targets(), tot = sumOf(S.entries);
@@ -370,16 +377,18 @@ function renderDay() {
   $('#left').style.color = left < 0 ? 'var(--warn)' : '';
   const C = 2 * Math.PI * 43, frac = Math.min(1, tot.kcal / goal);
   const rv = $('#ringv'); rv.setAttribute('stroke-dasharray', `${frac * C} ${C}`); rv.setAttribute('stroke', left < 0 ? 'var(--warn)' : 'var(--acc)');
-  const mac = [['Eiwit', 'p', 'var(--p)'], ['Koolhydraten', 'c', 'var(--c)'], ['Vet', 'f', 'var(--f)']];
+  const mac = [['Eiwit', 'p', 'var(--p)', 'Eiwit'], ['Koolhydraten', 'c', 'var(--c)', 'Koolh.'], ['Vet', 'f', 'var(--f)', 'Vet'], ['Vezels', 'fib', 'var(--fib)', 'Vezels']];
   $('#macros').innerHTML = `<div class="small mute" style="margin-bottom:4px">${r0(tot.kcal).toLocaleString('nl-NL')} van ${goal.toLocaleString('nl-NL')} kcal${sportBonus ? ` <span style="color:var(--ok)">(incl. +${sportBonus} sport)</span>` : ''}</div>` +
-    mac.map(([n, k, col]) => {
-      const tg = T?.[k];
+    mac.map(([n, k, col, sh]) => {
+      const tg = k === 'fib' ? fibTarget() : T?.[k];
       const pct = tg ? Math.min(100, tot[k] / tg * 100) : 0;
-      return `<div class="mac"><div class="lab"><span>${n}</span><span>${r0(tot[k])}${tg ? ' / ' + tg : ''} g</span></div><div class="bar"><i style="width:${pct}%;background:${col}"></i></div></div>`;
+      const over = tg && k !== 'fib' && tot[k] > tg * 1.05;
+      return `<div class="mac"><div class="lab"><span><span class="lf">${n}</span><span class="ls">${sh}</span></span><span${over ? ' style="color:var(--warn);font-weight:700"' : ''}>${r0(tot[k])}${tg ? ' / ' + tg : ''} g</span></div><div class="bar"><i style="width:${pct}%;background:${over ? 'repeating-linear-gradient(135deg,var(--warn) 0 6px,' + col + ' 6px 12px)' : col}"></i></div></div>`;
     }).join('');
 
   // banners
   const b = [];
+  if (S.date !== today()) b.push(`<div class="banner" style="background:var(--ink);color:var(--bg)">Je kijkt naar <b>${esc(parseYmd(S.date).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }))}</b>. Wat je toevoegt komt op die dag.<button data-today="1" style="color:var(--acc)">Naar vandaag</button></div>`);
   if (!T || T.incomplete) b.push(`<div class="banner">Vul je profiel in voor een persoonlijk dagdoel (nu 2000 kcal).<button data-go="inst">Instellen</button></div>`);
   const nevoCount = [...S.foods.values()].filter(f => f.src === 'nevo').length;
   if (!nevoCount && S.date === today()) b.push(`<div class="banner">Tip: importeer de NEVO-tabel om onverpakt eten (aardappels, kip, appel) te kunnen zoeken.<button data-go="inst">Hoe?</button></div>`);
@@ -392,7 +401,7 @@ function renderDay() {
     const items = S.entries.filter(e => e.meal === key);
     const s = sumOf(items);
     return `<div class="meal"><h2>${label}<small>${items.length ? r0(s.kcal) + ' kcal' : ''}</small></h2><div class="list">` +
-      items.map(e => `<button class="item" data-entry="${esc(e.id)}"><span class="t"><b>${esc(e.name)}</b><span class="small mute">${e.grams ? fmt1(e.grams) + ' ' + esc(e.unit || 'g') + ' · ' : ''}E ${r0(e.p)} · K ${r0(e.c)} · V ${r0(e.f)}</span></span><span class="k">${r0(e.kcal)}</span></button>`).join('') +
+      items.map(e => `<button class="item" data-entry="${esc(e.id)}"><span class="t"><b>${esc(e.name)}</b><span class="small mute">${e.grams ? fmt1(e.grams) + ' ' + esc(e.unit || 'g') + ' · ' : ''}E ${r0(e.p)} · K ${r0(e.c)} · V ${r0(e.f)}${e.fib ? ' · Vz ' + fmt1(e.fib) : ''}</span></span><span class="k">${r0(e.kcal)}</span></button>`).join('') +
       `<button class="add-meal" data-add="${key}">+ Toevoegen</button>` +
       (items.length || !S.prevMeals?.has(key) ? '' : `<button class="add-meal" data-copy="${key}">Kopieer van gisteren</button>`) +
       `</div></div>`;
@@ -517,7 +526,7 @@ function openSport(edit, preset) {
         const bb = sportBurn(met, min, num(own));
         if (!bb) return toast('Vul eerst je gewicht in.');
         if (!(min > 0 && min <= 1440)) return toast('Vul een duur in minuten in.');
-        const rec = Object.assign(edit || { id: uid(), date: S.date, ts: Date.now() }, { name: sp[1], meal: 'sport', sport: true, act, lvl, lvlName: ln, min, met, code, burn: r1(bb.net), gross: r1(bb.gross), own: !!bb.own, kcal: 0, p: 0, c: 0, f: 0, unit: '' });
+        const rec = Object.assign(edit || { id: uid(), date: S.date, ts: Date.now() }, { name: sp[1], meal: 'sport', sport: true, act, lvl, lvlName: ln, min, met, code, burn: r1(bb.net), gross: r1(bb.gross), own: !!bb.own, kcal: 0, p: 0, c: 0, f: 0, fib: 0, unit: '' });
         await DB.put('entries', rec); await loadDay(); renderDay(); closeAll();
         toast(`${sp[1]} ${min} min · ±${r0(bb.net)} kcal`);
       };
@@ -527,6 +536,112 @@ function openSport(edit, preset) {
   });
   if (!act) pickAct();
 }
+
+/* ---------- recepten delen ---------- */
+const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+async function packShare(obj) {
+  const txt = JSON.stringify(obj);
+  if ('CompressionStream' in window) { const st = new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw')); return 'z' + b64u(new Uint8Array(await new Response(st).arrayBuffer())); }
+  return 'j' + b64u(new TextEncoder().encode(txt));
+}
+async function unpackShare(str) {
+  const kind = str[0], b = str.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(b + '==='.slice((b.length + 3) % 4)), c => c.charCodeAt(0));
+  if (kind === 'z') { const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(st).text()); }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function recipePayload(r) {
+  return { id: r.id, n: r.name, po: r.portions, ck: r.cooked || '', u: r.url || null, sk: r.siteKcal || null,
+    i: r.ingredients.map(i => { const f = S.foods.get(i.foodId), v = f || i.snap || {};
+      return { id: i.foodId, n: i.name, g: i.grams, s: f?.src || 'eigen', c: f?.code || '', un: f?.unit || 'g', b: f?.brand || '', k: r1(v.kcal), p: r1(v.p), cb: r1(v.c), f: r1(v.f), fb: r1(v.fib || 0) }; }) };
+}
+async function shareRecipes(list) {
+  if (!list.length) return toast('Nog geen recepten om te delen.');
+  const data = await packShare({ v: 1, by: String(S.profile.name || '').trim(), r: list.map(recipePayload) });
+  const url = location.origin + location.pathname.replace(/index\.html$/, '') + '#recept=' + data;
+  const what = list.length === 1 ? `Recept “${list[0].name}”` : `${list.length} recepten`;
+  try { if (navigator.share) { await navigator.share({ title: 'Kcal: ' + what, text: `${what} voor Kcal. Tik op de link om op te slaan:`, url }); return; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Link gekopieerd. Plak hem in WhatsApp.'); } catch (e) { toast('Delen lukte niet op dit toestel.'); }
+}
+async function importShared(d) {
+  let n = 0;
+  for (const r of d.r) {
+    const ings = [];
+    for (const i of r.i) {
+      let id = i.id || 'e' + uid();
+      if (!S.foods.has(id)) {
+        const src = ['nevo', 'off', 'eigen', 'basis'].includes(i.s) ? i.s : 'eigen';
+        const f = { id, src, name: String(i.n), brand: i.b || '', code: i.c || '', unit: i.un === 'ml' ? 'ml' : 'g', kcal: num(i.k) || 0, p: num(i.p) || 0, c: num(i.cb) || 0, f: num(i.f) || 0, fib: num(i.fb) || 0, shared: true };
+        S.foods.set(id, f); await DB.put('foods', f);
+      }
+      ings.push({ foodId: id, name: String(i.n), grams: num(i.g) || 0, snap: { kcal: num(i.k) || 0, p: num(i.p) || 0, c: num(i.cb) || 0, f: num(i.f) || 0, fib: num(i.fb) || 0 } });
+    }
+    const t = ings.reduce((a, i) => { const m = macrosOf(S.foods.get(i.foodId) || i.snap, i.grams); return { kcal: a.kcal + m.kcal, p: a.p + m.p, c: a.c + m.c, f: a.f + m.f, fib: a.fib + m.fib, g: a.g + i.grams }; }, { kcal: 0, p: 0, c: 0, f: 0, fib: 0, g: 0 });
+    const ck = num(r.ck) > 0 ? num(r.ck) : t.g, pr = Math.max(1, Math.round(num(r.po) || 1));
+    if (!(ck > 0)) continue;
+    const old = S.foods.get(r.id) || {};
+    const out = { ...old, id: r.id || 'r' + uid(), src: 'recept', name: String(r.n || 'Gedeeld recept'), ingredients: ings, cooked: r.ck || '', portions: pr, url: r.u || null, siteKcal: r.sk || null, sharedBy: d.by || null,
+      kcal: r1(t.kcal / ck * 100), p: r1(t.p / ck * 100), c: r1(t.c / ck * 100), f: r1(t.f / ck * 100), fib: r1(t.fib / ck * 100), serving: r1(ck / pr), unit: 'g' };
+    delete out._h; S.foods.set(out.id, out); await DB.put('foods', out); n++;
+  }
+  return n;
+}
+async function handleShareHash() {
+  const m = location.hash.match(/^#recept=([A-Za-z0-9_-]+)/); if (!m) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  let d; try { d = await unpackShare(m[1]); } catch (e) { return toast('Deze deellink is beschadigd of niet compleet gekopieerd.'); }
+  if (!d || !Array.isArray(d.r) || !d.r.length) return toast('Onbekende deellink.');
+  show('eten');
+  openSheet(d.r.length === 1 ? 'Gedeeld recept' : 'Gedeelde recepten', body => {
+    body.innerHTML = `<p style="margin-top:0">${d.by ? esc(d.by) + ' deelt' : 'Gedeeld:'} ${d.r.length === 1 ? 'dit recept' : d.r.length + ' recepten'} met je.</p>
+      <div class="list">${d.r.map(r => { const t = (r.i || []).reduce((a, i) => a + (num(i.k) || 0) * (num(i.g) || 0) / 100, 0); return `<div class="item"><span class="t"><b>${esc(r.n)}</b><span class="small mute">${(r.i || []).length} ingrediënten · ±${r0(t / Math.max(1, num(r.po) || 1))} kcal per portie${S.foods.has(r.id) ? ' · heb je al, wordt bijgewerkt' : ''}</span></span></div>`; }).join('')}</div>
+      <button class="btn" id="shSave" style="width:100%;margin-top:12px">Opslaan in Mijn eten</button>`;
+    body.querySelector('#shSave').onclick = async () => { const n = await importShared(d); closeAll(); renderEten(); toast(`${n} recept${n === 1 ? '' : 'en'} opgeslagen`); };
+  });
+}
+window.addEventListener('hashchange', handleShareHash);
+
+/* ---------- dag beheren ---------- */
+function openDayTools() {
+  const groups = [['eten', 'Eten', e => !e.drink && !e.sport], ['drinken', 'Drinken', e => e.drink], ['sport', 'Sport', e => e.sport]];
+  const sel = { eten: true, drinken: true, sport: true };
+  const dayLabel = d => parseYmd(d).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+  openSheet('Dag beheren', body => {
+    const draw = () => {
+      const pickN = S.entries.filter(e => groups.some(([k, , fn]) => sel[k] && fn(e))).length;
+      body.innerHTML = `<p style="margin-top:0">${esc(dayLabel(S.date))}</p>
+        <div class="list">${groups.map(([k, l, fn]) => { const n = S.entries.filter(fn).length; return `<label class="item" style="cursor:pointer"><input type="checkbox" data-k="${k}" ${sel[k] ? 'checked' : ''} ${n ? '' : 'disabled'} style="width:22px;height:22px;min-height:0;flex:0 0 auto"><span class="t"><b>${l}</b><span class="small mute">${n} regel${n === 1 ? '' : 's'}</span></span></label>`; }).join('')}</div>
+        <h3 style="font-size:16px;margin:18px 0 4px">Verplaatsen naar een andere dag</h3>
+        <p class="small mute" style="margin:0">Handig als iets op de verkeerde dag is gezet.</p>
+        <div class="row" style="margin-top:8px"><input id="mvD" type="date" value="${esc(S.date === today() ? addDays(today(), -1) : today())}"><button class="btn" id="mvGo" style="flex:0 0 auto" ${pickN ? '' : 'disabled'}>Verplaats ${pickN}</button></div>
+        <h3 style="font-size:16px;margin:22px 0 4px">Leegmaken</h3>
+        <button class="btn danger" id="clr" style="width:100%" ${pickN ? '' : 'disabled'}>${pickN} regel${pickN === 1 ? '' : 's'} verwijderen</button>
+        <p class="small mute">Je kunt het daarna nog ongedaan maken.</p>`;
+      body.querySelectorAll('[data-k]').forEach(c => c.onchange = () => { sel[c.dataset.k] = c.checked; draw(); });
+      const picked = () => S.entries.filter(e => groups.some(([k, , fn]) => sel[k] && fn(e)));
+      body.querySelector('#mvGo').onclick = async () => {
+        const to = body.querySelector('#mvD').value, list = picked();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return toast('Kies een datum.');
+        if (to === S.date) return toast('Dat is dezelfde dag.');
+        const from = S.date, old = list.map(e => ({ ...e }));
+        await DB.bulk('entries', list.map(e => ({ ...e, date: to })));
+        await loadDay(); renderDay(); closeAll();
+        toast(`${list.length} verplaatst naar ${parseYmd(to).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' })}`, 'Ongedaan maken', async () => { await DB.bulk('entries', old); if (S.date === from) { await loadDay(); renderDay(); } });
+      };
+      body.querySelector('#clr').onclick = () => {
+        const list = picked();
+        confirmBox(`${list.length} regel${list.length === 1 ? '' : 's'} van ${dayLabel(S.date)} verwijderen?`, 'Verwijderen', async () => {
+          const day = S.date;
+          await DB.bulk('entries', [], list.map(e => e.id)); await loadDay(); renderDay(); closeAll();
+          toast(`${list.length} verwijderd`, 'Ongedaan maken', async () => { await DB.bulk('entries', list); if (S.date === day) { await loadDay(); renderDay(); } });
+        });
+      };
+    };
+    draw();
+  });
+}
+$('#dayTools').onclick = openDayTools;
 
 /* ---------- eigen flessen ---------- */
 const saveBottles = async () => { await DB.kv('bottles', S.bottles); renderDay(); };
@@ -639,7 +754,7 @@ function offToFood(p, code) {
     name: String(pick(p.product_name_nl) || pick(p.product_name) || 'Onbekend product').trim(),
     brand: String(pick(p.brands)).split(',')[0].trim(),
     unit: /\d\s*(ml|cl|l)\b/i.test(qty) ? 'ml' : 'g',
-    kcal: kcal >= 0 ? r1(kcal) : NaN, p: r1(num(n.proteins_100g) || 0), c: r1(num(n.carbohydrates_100g) || 0), f: r1(num(n.fat_100g) || 0),
+    kcal: kcal >= 0 ? r1(kcal) : NaN, p: r1(num(n.proteins_100g) || 0), c: r1(num(n.carbohydrates_100g) || 0), f: r1(num(n.fat_100g) || 0), fib: r1(num(n.fiber_100g) || 0),
     serving: num(p.serving_quantity) > 0 ? r1(num(p.serving_quantity)) : null,
     pack: num(p.product_quantity) > 0 ? r1(num(p.product_quantity)) : null
   };
@@ -738,12 +853,12 @@ function openAdd(ctx) {
       pane.innerHTML = `<p class="small mute">Voor als je alleen de kcal weet, bijvoorbeeld uit een restaurantmenu.</p>
         <label class="f" for="qn">Omschrijving</label><input id="qn" placeholder="Bijv. pizza bij Luigi">
         <label class="f" for="qk">Kcal</label><input id="qk" type="text" inputmode="decimal">
-        <div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><label class="f" for="qp">Eiwit g</label><input id="qp" type="text" inputmode="decimal"></div><div><label class="f" for="qc">Koolh. g</label><input id="qc" type="text" inputmode="decimal"></div><div><label class="f" for="qf">Vet g</label><input id="qf" type="text" inputmode="decimal"></div></div>
+        <div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><label class="f" for="qp">Eiwit g</label><input id="qp" type="text" inputmode="decimal"></div><div><label class="f" for="qc">Koolh. g</label><input id="qc" type="text" inputmode="decimal"></div><div><label class="f" for="qf">Vet g</label><input id="qf" type="text" inputmode="decimal"></div></div><label class="f" for="qv">Vezels g (optioneel)</label><input id="qv" type="text" inputmode="decimal">
         <button class="btn" id="qa" style="width:100%;margin-top:14px">Toevoegen</button>`;
       pane.querySelector('#qa').onclick = async () => {
         const k = num(pane.querySelector('#qk').value);
         if (!(k >= 0)) return toast('Vul het aantal kcal in.');
-        await addEntry({ name: pane.querySelector('#qn').value.trim() || 'Snel toegevoegd', meal: ctx.meal, kcal: k, p: num(pane.querySelector('#qp').value) || 0, c: num(pane.querySelector('#qc').value) || 0, f: num(pane.querySelector('#qf').value) || 0, grams: null, foodId: null });
+        await addEntry({ name: pane.querySelector('#qn').value.trim() || 'Snel toegevoegd', meal: ctx.meal, kcal: k, p: num(pane.querySelector('#qp').value) || 0, c: num(pane.querySelector('#qc').value) || 0, f: num(pane.querySelector('#qf').value) || 0, fib: num(pane.querySelector('#qv').value) || 0, grams: null, foodId: null });
         closeAll();
       };
     }
@@ -761,7 +876,7 @@ function openPortion(food, ctx, editEntry) {
   openSheet(editEntry ? 'Aanpassen' : food.name, body => {
     const chips = [...new Set((isDrink ? [food.serving, food.pack, 150, 200, 250, 330, 500] : [food.serving, food.pack, 50, 100, 150, 200, 250]).filter(x => x > 0))];
     body.innerHTML = `
-      <div class="row" style="align-items:flex-start"><div><h3 style="font-size:18px">${esc(food.name)}</h3><p class="small mute" style="margin:2px 0 0">${food.brand ? esc(food.brand) + ' · ' : ''}per 100 ${u}: ${r0(food.kcal)} kcal · E ${fmt1(food.p)} · K ${fmt1(food.c)} · V ${fmt1(food.f)}</p></div>
+      <div class="row" style="align-items:flex-start"><div><h3 style="font-size:18px">${esc(food.name)}</h3><p class="small mute" style="margin:2px 0 0">${food.brand ? esc(food.brand) + ' · ' : ''}per 100 ${u}: ${r0(food.kcal)} kcal · E ${fmt1(food.p)} · K ${fmt1(food.c)} · V ${fmt1(food.f)} · Vz ${fmt1(food.fib || 0)}</p></div>
       ${food.src === 'tmp' ? '' : `<button class="star" id="fav" style="flex:0 0 auto" aria-label="Favoriet">${food.fav ? '★' : '☆'}</button>`}</div>
       ${food.portions > 1 ? `<p class="small" style="margin:8px 0 0">1 portie = ${fmt1(food.serving)} ${u}</p>` : ''}
       <label class="f" for="gIn">Hoeveelheid (${u})</label>
@@ -775,7 +890,7 @@ function openPortion(food, ctx, editEntry) {
     const gIn = body.querySelector('#gIn'), tot = body.querySelector('#tot');
     const upd = () => {
       g = num(gIn.value) || 0; const m = macrosOf(food, g);
-      tot.innerHTML = `<div><b>${r0(m.kcal)}</b><span class="small mute">kcal</span></div><div><b>${fmt1(m.p)}</b><span class="small mute">eiwit</span></div><div><b>${fmt1(m.c)}</b><span class="small mute">koolh.</span></div><div><b>${fmt1(m.f)}</b><span class="small mute">vet</span></div>`;
+      tot.innerHTML = `<div><b>${r0(m.kcal)}</b><span class="small mute">kcal</span></div><div><b>${fmt1(m.p)}</b><span class="small mute">eiwit</span></div><div><b>${fmt1(m.c)}</b><span class="small mute">koolh.</span></div><div><b>${fmt1(m.f)}</b><span class="small mute">vet</span></div><div><b>${fmt1(m.fib)}</b><span class="small mute">vezels</span></div>`;
       body.querySelectorAll('.chips button').forEach(b => b.classList.toggle('on', num(b.dataset.g) === g));
     };
     gIn.oninput = upd; upd();
@@ -813,6 +928,8 @@ async function saveFood(f, persistTmp) {
 async function addEntry(e) {
   const entry = { id: uid(), date: S.date, ts: Date.now(), unit: 'g', ...e };
   await DB.put('entries', entry); await loadDay(); renderDay();
+  const dayNote = entry.date !== today() ? ' · op ' + parseYmd(entry.date).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  if (dayNote) { toast((entry.drink ? r0(entry.ml) + ' ml' : r0(entry.kcal) + ' kcal') + ' toegevoegd' + dayNote); return; }
   toast(entry.drink ? `${r0(entry.ml)} ml ${entry.name.toLowerCase()}${entry.kcal ? ' · ' + r0(entry.kcal) + ' kcal' : ''}` : `${r0(entry.kcal)} kcal toegevoegd`);
 }
 async function deleteEntry(e) {
@@ -849,11 +966,11 @@ function openProductEditor(init, after) {
       <div class="grid2"><div><label class="f" for="pb">Merk</label><input id="pb" value="${v(f.brand)}"></div><div><label class="f" for="pc2">Barcode</label><input id="pc2" inputmode="numeric" value="${v(f.code)}"></div></div>
       <div class="grid2"><div><label class="f" for="pu">Eenheid</label><select id="pu"><option value="g">per 100 g</option><option value="ml" ${f.unit === 'ml' ? 'selected' : ''}>per 100 ml</option></select></div><div><label class="f" for="ps">Portie (g/ml)</label><input id="ps" type="text" inputmode="decimal" value="${v(f.serving)}"></div></div>
       <div class="grid2"><div><label class="f" for="pk">Kcal</label><input id="pk" type="text" inputmode="decimal" value="${v(f.kcal)}"></div><div><label class="f" for="pe">Eiwit g</label><input id="pe" type="text" inputmode="decimal" value="${v(f.p)}"></div>
-      <div><label class="f" for="pkh">Koolhydraten g</label><input id="pkh" type="text" inputmode="decimal" value="${v(f.c)}"></div><div><label class="f" for="pv">Vet g</label><input id="pv" type="text" inputmode="decimal" value="${v(f.f)}"></div></div>
+      <div><label class="f" for="pkh">Koolhydraten g</label><input id="pkh" type="text" inputmode="decimal" value="${v(f.c)}"></div><div><label class="f" for="pv">Vet g</label><input id="pv" type="text" inputmode="decimal" value="${v(f.f)}"></div><div><label class="f" for="pvz">Vezels g</label><input id="pvz" type="text" inputmode="decimal" value="${v(f.fib)}"></div></div>
       <p id="chk" class="small" style="min-height:1.4em"></p>
       <button class="btn" id="sv" style="width:100%">Opslaan</button>
       ${!isNew ? '<button class="btn danger" id="dl" style="width:100%;margin-top:10px">Product verwijderen</button>' : ''}`;
-    const val = () => ({ k: num(body.querySelector('#pk').value), p: num(body.querySelector('#pe').value) || 0, c: num(body.querySelector('#pkh').value) || 0, f: num(body.querySelector('#pv').value) || 0 });
+    const val = () => ({ k: num(body.querySelector('#pk').value), p: num(body.querySelector('#pe').value) || 0, c: num(body.querySelector('#pkh').value) || 0, f: num(body.querySelector('#pv').value) || 0, fib: num(body.querySelector('#pvz').value) || 0 });
     const check = () => {
       const x = val(), est = x.p * 4 + x.c * 4 + x.f * 9, chk = body.querySelector('#chk');
       chk.style.color = 'var(--warn)';
@@ -870,7 +987,7 @@ function openProductEditor(init, after) {
       const out = Object.assign({}, f, {
         id: f.id && S.foods.has(f.id) ? f.id : (code && f.src === 'off' ? 'o' + code : 'e' + uid()),
         src: f.src === 'off' ? 'off' : 'eigen', name, brand: body.querySelector('#pb').value.trim(), code,
-        unit: body.querySelector('#pu').value, kcal: r1(x.k), p: r1(x.p), c: r1(x.c), f: r1(x.f),
+        unit: body.querySelector('#pu').value, kcal: r1(x.k), p: r1(x.p), c: r1(x.c), f: r1(x.f), fib: r1(x.fib),
         serving: num(body.querySelector('#ps').value) > 0 ? r1(num(body.querySelector('#ps').value)) : null, edited: true
       });
       delete out._h; S.foods.set(out.id, out); await DB.put('foods', out);
@@ -886,8 +1003,8 @@ function openRecipeEditor(existing, prefill) {
   const R = existing ? JSON.parse(JSON.stringify(existing)) : (prefill || { id: 'r' + uid(), src: 'recept', name: '', ingredients: [], cooked: '', portions: 1 });
   openSheet(existing ? 'Recept bewerken' : 'Nieuw recept', body => {
     const totals = () => {
-      let t = { kcal: 0, p: 0, c: 0, f: 0, g: 0 };
-      R.ingredients.forEach(i => { const fd = S.foods.get(i.foodId) || i.snap; const m = macrosOf(fd, i.grams); t.kcal += m.kcal; t.p += m.p; t.c += m.c; t.f += m.f; t.g += i.grams; });
+      let t = { kcal: 0, p: 0, c: 0, f: 0, fib: 0, g: 0 };
+      R.ingredients.forEach(i => { const fd = S.foods.get(i.foodId) || i.snap; const m = macrosOf(fd, i.grams); t.kcal += m.kcal; t.p += m.p; t.c += m.c; t.f += m.f; t.fib += m.fib; t.g += i.grams; });
       return t;
     };
     const draw = () => {
@@ -899,27 +1016,29 @@ function openRecipeEditor(existing, prefill) {
         <div class="grid2"><div><label class="f" for="rc">Gewicht na koken (g)</label><input id="rc" type="text" inputmode="decimal" value="${esc(R.cooked)}" placeholder="${r0(t.g)} (som)"></div>
         <div><label class="f" for="rp">Aantal porties</label><input id="rp" type="number" inputmode="numeric" min="1" value="${esc(R.portions)}"></div></div>
         <p class="small mute">Pasta, rijst en vlees veranderen van gewicht bij het koken. Weeg de pan (min het pangewicht) voor een kloppende waarde per 100 g.</p>
-        <div class="tot"><div><b>${r0(t.kcal / por)}</b><span class="small mute">kcal/portie</span></div><div><b>${fmt1(t.p / por)}</b><span class="small mute">eiwit</span></div><div><b>${fmt1(t.c / por)}</b><span class="small mute">koolh.</span></div><div><b>${fmt1(t.f / por)}</b><span class="small mute">vet</span></div></div>
+        <div class="tot"><div><b>${r0(t.kcal / por)}</b><span class="small mute">kcal/portie</span></div><div><b>${fmt1(t.p / por)}</b><span class="small mute">eiwit</span></div><div><b>${fmt1(t.c / por)}</b><span class="small mute">koolh.</span></div><div><b>${fmt1(t.f / por)}</b><span class="small mute">vet</span></div><div><b>${fmt1(t.fib / por)}</b><span class="small mute">vezels</span></div></div>
         ${R.siteKcal ? `<p class="small mute" style="text-align:center">Volgens de site: ${r0(R.siteKcal)} kcal per portie</p>` : ''}
         ${R.url ? `<p class="small" style="text-align:center;overflow-wrap:anywhere"><a href="${esc(R.url)}" target="_blank" rel="noopener" style="color:var(--acc)">Bekijk recept op de site</a></p>` : ''}
         <p class="small mute" style="text-align:center;margin-top:-4px">Totaal ${r0(t.kcal)} kcal · ${cooked ? r0(t.kcal / cooked * 100) : 0} kcal per 100 g · portie ${r0(cooked / por)} g</p>
         <button class="btn" id="rs" style="width:100%">Recept opslaan</button>
-        ${existing ? '<button class="btn danger" id="rd" style="width:100%;margin-top:10px">Recept verwijderen</button>' : ''}`;
+        ${existing ? '<button class="btn ghost" id="rShare" style="width:100%;margin-top:10px">Delen met iemand</button><button class="btn danger" id="rd" style="width:100%;margin-top:10px">Recept verwijderen</button>' : ''}
+        ${R.sharedBy ? `<p class="small mute" style="text-align:center">Gedeeld door ${esc(R.sharedBy)}</p>` : ''}`;
       const keep = () => { R.name = body.querySelector('#rn').value; R.cooked = body.querySelector('#rc').value; R.portions = body.querySelector('#rp').value; };
       body.querySelectorAll('[data-ix]').forEach(inp => inp.onchange = () => { keep(); R.ingredients[+inp.dataset.ix].grams = num(inp.value) || 0; draw(); });
       body.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { keep(); R.ingredients.splice(+b.dataset.rm, 1); draw(); });
       ['#rc', '#rp'].forEach(s => body.querySelector(s).onchange = () => { keep(); draw(); });
-      body.querySelector('#ai').onclick = () => { keep(); openAdd({ mode: 'ingredient', onPick: (fd, g) => { const sn = { kcal: fd.kcal, p: fd.p, c: fd.c, f: fd.f }; R.ingredients.push({ foodId: fd.id, name: fd.name, grams: g, snap: sn }); drawSheet(); } }); };
+      body.querySelector('#ai').onclick = () => { keep(); openAdd({ mode: 'ingredient', onPick: (fd, g) => { const sn = { kcal: fd.kcal, p: fd.p, c: fd.c, f: fd.f, fib: fd.fib || 0 }; R.ingredients.push({ foodId: fd.id, name: fd.name, grams: g, snap: sn }); drawSheet(); } }); };
       body.querySelector('#rs').onclick = async () => {
         keep();
         if (!R.name.trim()) return toast('Geef het recept een naam.');
         if (!R.ingredients.length) return toast('Voeg minstens één ingrediënt toe.');
         const t2 = totals(), ck = num(R.cooked) > 0 ? num(R.cooked) : t2.g, pr = Math.max(1, Math.round(num(R.portions) || 1));
         if (!(ck > 0)) return toast('Totaalgewicht is 0.');
-        const out = Object.assign({}, existing || {}, R, { name: R.name.trim(), portions: pr, kcal: r1(t2.kcal / ck * 100), p: r1(t2.p / ck * 100), c: r1(t2.c / ck * 100), f: r1(t2.f / ck * 100), serving: r1(ck / pr), unit: 'g' });
+        const out = Object.assign({}, existing || {}, R, { name: R.name.trim(), portions: pr, kcal: r1(t2.kcal / ck * 100), p: r1(t2.p / ck * 100), c: r1(t2.c / ck * 100), f: r1(t2.f / ck * 100), fib: r1(t2.fib / ck * 100), serving: r1(ck / pr), unit: 'g' });
         delete out._h; S.foods.set(out.id, out); await DB.put('foods', out);
         toast('Recept opgeslagen'); closeAll(); if (S.view === 'eten') renderEten();
       };
+      const rsh = body.querySelector('#rShare'); if (rsh) rsh.onclick = () => shareRecipes([S.foods.get(R.id) || R]);
       const rd = body.querySelector('#rd');
       if (rd) rd.onclick = () => confirmBox(`Recept “${R.name}” verwijderen? Je eerdere invoer blijft staan.`, 'Verwijderen', async () => { await DB.del('foods', R.id); S.foods.delete(R.id); closeAll(); renderEten(); });
     };
@@ -1064,9 +1183,10 @@ $('#newRecipe').onclick = () => openSheet('Nieuw recept', body => {
   body.querySelector('#nr2').onclick = () => { stack.pop(); openRecipeEditor(null); };
 });
 $('#newProduct').onclick = () => openProductEditor({});
+$('#shareAll').onclick = () => shareRecipes([...S.foods.values()].filter(f => f.src === 'recept' && !f.hidden));
 
 /* ---------- instellingen ---------- */
-const PF = { pSex: 'sex', pBy: 'birthYear', pH: 'height', pW: 'weight', pAct: 'act', pGoal: 'goal', pRate: 'rate', pProt: 'protein', pFat: 'fatPct', pOver: 'kcalOverride', pWater: 'waterGoal', pMl: 'countMl', pSport: 'sportAdd' };
+const PF = { pSex: 'sex', pBy: 'birthYear', pH: 'height', pW: 'weight', pAct: 'act', pGoal: 'goal', pRate: 'rate', pProt: 'protein', pFat: 'fatPct', pOver: 'kcalOverride', pWater: 'waterGoal', pMl: 'countMl', pSport: 'sportAdd', pFib: 'fiber', pName: 'name' };
 function renderInst() {
   for (const [id, k] of Object.entries(PF)) { const el = $('#' + id); el.value = S.profile[k] ?? ''; if (el.tagName === 'SELECT' && el.selectedIndex < 0) el.selectedIndex = 0; }
   if (S.weights.length) $('#pW').value = latestWeight();
@@ -1081,7 +1201,7 @@ function renderCalc() {
   $('#sportWarn').textContent = num(S.profile.sportAdd) > 0 && num(S.profile.act) > 1.2 ? 'Let op: je activiteitsniveau hierboven telt je sport al mee. Log je je trainingen hier, zet activiteit dan op ‘Zittend werk’, anders tel je ze dubbel.' : 'Verbruik is een schatting; daarom telt standaard de helft mee. Kijk na een paar weken naar je gewichtstrend en stel bij.';
   $('#pRate').disabled = S.profile.goal === 'keep';
   if (!T || T.incomplete) { el.innerHTML = 'Vul geslacht, geboortejaar, lengte en gewicht in om je dagdoel te berekenen.'; return; }
-  el.innerHTML = `Ruststofwisseling ${r0(T.bmr).toLocaleString('nl-NL')} kcal · verbruik ${r0(T.tdee).toLocaleString('nl-NL')} kcal<br><b style="font-size:20px">Dagdoel ${T.kcal.toLocaleString('nl-NL')} kcal</b>${num(S.profile.kcalOverride) > 0 ? ` <span class="small">(eigen, berekend ${T.calc})</span>` : ''}<br>Eiwit ${T.p} g · Koolhydraten ${T.c} g · Vet ${T.f} g` +
+  el.innerHTML = `Ruststofwisseling ${r0(T.bmr).toLocaleString('nl-NL')} kcal · verbruik ${r0(T.tdee).toLocaleString('nl-NL')} kcal<br><b style="font-size:20px">Dagdoel ${T.kcal.toLocaleString('nl-NL')} kcal</b>${num(S.profile.kcalOverride) > 0 ? ` <span class="small">(eigen, berekend ${T.calc})</span>` : ''}<br>Eiwit ${T.p} g · Koolhydraten ${T.c} g · Vet ${T.f} g · Vezels ${fibTarget()} g` +
     (T.warn.length ? `<div style="color:var(--warn);margin-top:8px">${T.warn.map(esc).join('<br>')}</div>` : '') +
     `<div class="small mute" style="margin-top:8px">Schatting (Mifflin-St Jeor). Kijk na 3–4 weken naar je gewichtstrend en stel bij.</div>`;
 }
@@ -1118,7 +1238,7 @@ function nevoFromRows(rows) {
   const col = re => H.findIndex(h => re.test(h));
   const ix = {
     code: col(/nevo.?code/i), name: col(/voedingsmiddelnaam|dutch food name/i), en: col(/engelse naam/i), syn: col(/synoniem|synonym/i),
-    qty: col(/hoeveelheid|quantity/i), kcal: col(/^ENERCC\b/i), p: col(/^PROT\b/i), c: col(/^CHO\b/i), f: col(/^FAT\b/i)
+    qty: col(/hoeveelheid|quantity/i), kcal: col(/^ENERCC\b/i), p: col(/^PROT\b/i), c: col(/^CHO\b/i), f: col(/^FAT\b/i), fib: col(/^FIBT\b/i)
   };
   if (ix.name < 0) ix.name = col(/naam|name/i);
   if (ix.name < 0 || ix.kcal < 0) throw new Error('Kolommen voor naam of kcal niet gevonden.');
@@ -1129,7 +1249,7 @@ function nevoFromRows(rows) {
     const code = ix.code >= 0 ? String(r[ix.code]).trim() : norm(name);
     out.push({ id: 'n' + code, src: 'nevo', code, name, en: ix.en >= 0 ? String(r[ix.en] ?? '').trim() : '', syn: ix.syn >= 0 ? String(r[ix.syn] ?? '').trim() : '',
       unit: ix.qty >= 0 && /ml/i.test(String(r[ix.qty])) ? 'ml' : 'g',
-      kcal: r1(kcal), p: r1(num(r[ix.p]) || 0), c: r1(num(r[ix.c]) || 0), f: r1(num(r[ix.f]) || 0) });
+      kcal: r1(kcal), p: r1(num(r[ix.p]) || 0), c: r1(num(r[ix.c]) || 0), f: r1(num(r[ix.f]) || 0), fib: ix.fib >= 0 ? r1(num(r[ix.fib]) || 0) : 0 });
   }
   if (out.length < 50) throw new Error(`Maar ${out.length} regels herkend. Is dit het juiste bestand?`);
   return out;
@@ -1446,7 +1566,7 @@ async function openReview(src) {
         await DB.kv(ING_STORE, m2);
         for (const l of use) if (!S.foods.has(l.food.id)) await saveFood(l.food, true);
         openRecipeEditor(null, { id: 'r' + uid(), src: 'recept', name: name.trim(), portions, cooked: '', url: src.url || null, siteKcal: src.siteKcal || null,
-          ingredients: use.map(l => ({ foodId: l.food.id, name: l.food.name, grams: l.grams, snap: { kcal: l.food.kcal, p: l.food.p, c: l.food.c, f: l.food.f } })) });
+          ingredients: use.map(l => ({ foodId: l.food.id, name: l.food.name, grams: l.grams, snap: { kcal: l.food.kcal, p: l.food.p, c: l.food.c, f: l.food.f, fib: l.food.fib || 0 } })) });
       };
     };
     draw();
@@ -1459,7 +1579,7 @@ $('#prev').onclick = () => goDate(addDays(S.date, -1));
 $('#next').onclick = () => goDate(addDays(S.date, 1));
 $('#title').onclick = () => { if (S.view === 'dag' && S.date !== today()) goDate(today()); };
 $('#fab').onclick = () => openAdd({ mode: 'entry', meal: defaultMeal() });
-$('#banners').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); };
+$('#banners').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); if (e.target.closest('[data-today]')) goDate(today()); };
 $('#meals').onclick = async e => {
   const a = e.target.closest('[data-add]'), en = e.target.closest('[data-entry]'), cp = e.target.closest('[data-copy]');
   if (a) openAdd({ mode: 'entry', meal: a.dataset.add });
@@ -1475,14 +1595,15 @@ $('#meals').onclick = async e => {
 // swipe tussen dagen
 let sx = null, sy = null;
 $('#v-dag').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-$('#v-dag').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2) goDate(addDays(S.date, dx < 0 ? 1 : -1)); });
+$('#v-dag').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 110 && Math.abs(dx) > Math.abs(dy) * 2.5) goDate(addDays(S.date, dx < 0 ? 1 : -1)); });
 // Android terugknop sluit eerst het paneel
 history.replaceState({ k: 1 }, '');
 let lastToday = today();
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { stopScan(); return; }
+  if (document.hidden) { stopScan(); S.hiddenAt = Date.now(); return; }
   const t = today();
   if (t !== lastToday) { if (S.date === lastToday) goDate(t); lastToday = t; }
+  else if (S.date !== t && S.hiddenAt && Date.now() - S.hiddenAt > 30 * 60e3 && !stack.length) { goDate(t); toast('Terug naar vandaag'); }
 });
 const obs = new MutationObserver(() => { if ($('#sheet').classList.contains('on') && !(history.state && history.state.sheet)) history.pushState({ sheet: 1 }, ''); });
 obs.observe($('#sheet'), { attributes: true, attributeFilter: ['class'] });
@@ -1495,6 +1616,7 @@ let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setT
   catch (e) { document.querySelector('main').innerHTML = '<div class="banner">Opslag op dit toestel is niet beschikbaar (privévenster?). Open de app in een normaal Chrome-venster.</div>'; return; }
   await loadAll(); S.nevoInfo = DB.kv('nevoInfo'); await loadDay(); show('dag');
   if (!(await DB.kv('proxyKey'))) await DB.kv('proxyKey', newKey());
+  await handleShareHash();
   const sp = new URLSearchParams(location.search);
   if (sp.has('url') || sp.has('text') || sp.has('title')) {
     const all = [sp.get('url'), sp.get('text'), sp.get('title')].filter(Boolean).join(' ');
@@ -1506,10 +1628,10 @@ let rsz; window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setT
   if (navigator.storage?.persist) { try { await navigator.storage.persist(); } catch (e) {} }
   if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('sw.js').then(reg => {
-      reg.addEventListener('updatefound', () => { const nw = reg.installing; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Nieuwe versie beschikbaar', 'Bijwerken', () => nw.postMessage('skipWaiting')); }); });
+      reg.addEventListener('updatefound', () => { const nw = reg.installing; nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Nieuwe versie beschikbaar', 'Bijwerken', () => { S.updating = true; nw.postMessage('skipWaiting'); }); }); });
     }).catch(() => {});
     let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (S.updating && !reloaded) { reloaded = true; location.reload(); } });
   }
 })();
 }

@@ -1,8 +1,11 @@
 // Kcal doorgeefscript (Cloudflare Worker) — engineered by Axel Tinus
 // Haalt een receptpagina op voor de Kcal-app, want een browser-app mag andere sites niet zelf uitlezen.
-// 1. Kopieer in Kcal (Profiel → Recepten van internet) de sleutel.
-// 2. Plak die hieronder tussen de aanhalingstekens, in plaats van PLAK-HIER-DE-SLEUTEL.
-const SLEUTEL = 'PLAK-HIER-DE-SLEUTEL';
+// Elke persoon heeft een eigen sleutel (te vinden in Kcal: Profiel → Recepten van internet).
+// Zet elke sleutel tussen aanhalingstekens, met een komma ertussen. Iemand verwijderen = zijn regel weghalen.
+const SLEUTELS = [
+  'PLAK-HIER-SLEUTEL-AXEL',     // Axel
+  'PLAK-HIER-SLEUTEL-PERSOON-2' // tweede persoon
+];
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -16,7 +19,8 @@ export default {
   async fetch(request) {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (request.method !== 'GET') return antwoord('Alleen GET', 405);
-    if (SLEUTEL.startsWith('PLAK') || request.headers.get('x-kcal-key') !== SLEUTEL) return antwoord('Geen toegang', 403);
+    const sleutel = request.headers.get('x-kcal-key') || '';
+    if (sleutel.length < 12 || sleutel.startsWith('PLAK') || !SLEUTELS.includes(sleutel)) return antwoord('Geen toegang', 403);
 
     let doel;
     try { doel = new URL(new URL(request.url).searchParams.get('url')); } catch { return antwoord('Ongeldige link', 400); }

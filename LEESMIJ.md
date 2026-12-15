@@ -89,6 +89,19 @@ Daarna: open een recept in Chrome → **⋮ → Delen → Kcal**. Of plak de lin
 - Sessies die je vaak doet, verschijnen als snelknop.
 - Staat je sport er niet bij (zoals padel)? Kies de sport die er het meest op lijkt, of vul de waarde van je horloge in.
 
+## Recepten delen
+- Open een recept in **Mijn eten** en tik op **Delen met iemand**, of tik op **Al mijn recepten delen**. Kies bijvoorbeeld WhatsApp.
+- De ander tikt op de link. Kcal opent en vraagt of het recept moet worden opgeslagen. Hetzelfde recept opnieuw delen werkt het bij; er komt geen dubbel bij.
+- Vul bij **Profiel** je naam in. Dan ziet de ander van wie het recept komt.
+
+## Dag beheren
+- Onderaan **Vandaag** staat **Dag beheren**. Kies eten, drinken en/of sport en tik op **Verplaatsen** (naar een andere datum) of **Verwijderen**. Beide kun je ongedaan maken.
+- Kijk je naar een andere dag dan vandaag, dan staat bovenaan een donkere balk. Ben je de app langer dan een half uur uit geweest, dan springt hij vanzelf terug naar vandaag.
+
+## Vezels
+- Je ziet vezels als vierde balk. Het standaarddoel is 30 g (mannen) of 25 g (vrouwen); je past het aan bij **Profiel**.
+- **Importeer de NEVO-tabel nog één keer**, dan komen de vezels erbij. Gescande producten krijgen vezels mee als die in Open Food Facts staan. Eerdere invoer heeft nog geen vezels.
+
 ## Een nieuwe versie zetten
 1. Upload de gewijzigde bestanden opnieuw: open de repository, kies **Add file**, dan **Upload files** en daarna **Commit changes**.
 2. Verhoog in `sw.js` het nummer van `VERSION`, bijvoorbeeld van `kcal-v1` naar `kcal-v2`. Zonder deze stap blijft je telefoon de oude versie tonen.
